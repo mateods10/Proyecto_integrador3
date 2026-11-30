@@ -2,10 +2,8 @@
 import csv
 import math
 import os
-import shutil
 import subprocess
 import sys
-import tempfile
 from datetime import datetime
 from pathlib import Path
 import random
@@ -55,9 +53,13 @@ celda_azul = (100, 150, 255)
 velocidad = 400
 velocidad_giro1 = 300
 velocidad_giro2 = 300
-duracion = 30
+duracion = 25
 tiempo_restante = duracion
 terminado = False
+
+# Menu inicial
+en_menu = True
+boton_jugar = pygame.Rect(370, 405, 300, 70)
 
 # Botones de la pantalla final
 boton_reiniciar = pygame.Rect(370, 540, 300, 70)
@@ -274,7 +276,7 @@ def ejecutar_ranking():
     )
 
     try:
-         resultado = subprocess.run(
+        resultado = subprocess.run(
             [str(ejecutable)],
             cwd=str(carpeta_proyecto),
             env=entorno,
@@ -284,8 +286,8 @@ def ejecutar_ranking():
             errors = "replace"
 
         )
-         print(resultado.stdout, end = "")
-         return resultado.stdout
+        print(resultado.stdout, end = "")
+        return resultado.stdout
     except (OSError, subprocess.CalledProcessError) as error:
         print (f"No se pudo ejecutar el ranking: {error}")
         return None
@@ -294,51 +296,51 @@ def ejecutar_ranking():
 # ===== EXTRAER DATOS DEL RANKING DE C++ =====
 
 def extraer_ranking(salida):
-     if salida is None:
-         return[],"No se pudo ejecutar el ranking de C++"
-     jugadores = []
-     leyendo_ranking = False
+    if salida is None:
+        return[],"No se pudo ejecutar el ranking de C++"
+    jugadores = []
+    leyendo_ranking = False
 
-     for linea in salida.splitlines():
-         linea = linea.strip()
+    for linea in salida.splitlines():
+        linea = linea.strip()
 
-         if linea == "Ranking:":
-             leyendo_ranking = True
-             continue
-
-         if not leyendo_ranking or not linea:
+        if linea == "Ranking:":
+            leyendo_ranking = True
             continue
 
-         partes = linea.split("|")
+        if not leyendo_ranking or not linea:
+            continue
 
-         if len(partes) != 4:
-             return[], "El formato no es es el esperado"
+        partes = linea.split("|")
 
-         nombre = partes[0].strip()
-         # Quitar una numeracion como "1. Rojo", si existe
-         numero, separador, resto = nombre.partition (". ")
-         if separador and numero.isdigit():
-             nombre = resto
+        if len(partes) != 4:
+            return[], "El formato no es es el esperado"
 
-         try:
-             partidas = int(partes[1].split(":", 1)[1].strip())
-             victorias = int(partes[2].split(":", 1)[1].strip())
-             puntos = int(partes[3].split(":", 1)[1].strip())
-         except (ValueError, IndexError):
+        nombre = partes[0].strip()
+        # Quitar una numeracion como "1. Rojo", si existe
+        numero, separador, resto = nombre.partition (". ")
+        if separador and numero.isdigit():
+            nombre = resto
+
+        try:
+            partidas = int(partes[1].split(":", 1)[1].strip())
+            victorias = int(partes[2].split(":", 1)[1].strip())
+            puntos = int(partes[3].split(":", 1)[1].strip())
+        except (ValueError, IndexError):
             return[], "No se pudieron interpretar los resultados"
 
-         jugadores.append({
+        jugadores.append({
             "posicion": len(jugadores) + 1,
             "jugador": nombre,
             "partidas": partidas,
             "victorias": victorias,
             "puntos": puntos
 
-         })
-     if not jugadores:
-         return[],"Todavia no hay resultados para mostrar"
+        })
+    if not jugadores:
+        return[],"Todavia no hay resultados para mostrar"
 
-     return jugadores, ""
+    return jugadores, ""
 
 
 # ===== CARGAR SCORE DESDE C++ =====
@@ -417,15 +419,21 @@ while True:
             pygame.quit()
             sys.exit()
             # Controles exclusivos de la pantalla SCORE
+        if en_menu:
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if event.button == 1 and boton_jugar.collidepoint(event.pos):
+                    en_menu = False
+            continue
+
         if mostrando_score:
             if event.type == pygame.KEYDOWN:
-               if event.key == pygame.K_ESCAPE:
-                mostrando_score = False
+                if event.key == pygame.K_ESCAPE:
+                    mostrando_score = False
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1:
                     if boton_volver.collidepoint(event.pos):
-                       mostrando_score = False
+                        mostrando_score = False
 
             continue
 
@@ -468,6 +476,16 @@ while True:
 
     # TIEMPO ENTRE ACTUALIZACIONES
     dt = clock.tick(60) / 1000
+
+    if en_menu:
+        screen.fill(fondo)
+        pygame.draw.rect(
+            screen, (40, 30, 100), boton_jugar, border_radius=15
+        )
+        texto_jugar = fuente.render("Jugar", True, (255, 255, 255))
+        screen.blit(texto_jugar, texto_jugar.get_rect(center=boton_jugar.center))
+        pygame.display.update()
+        continue
 
     if not terminado:
         tiempo_restante -= dt
@@ -661,8 +679,5 @@ while True:
         )
         if mostrando_score:
             dibujar_score()
-
-    pygame.display.update()
-
 
     pygame.display.update()

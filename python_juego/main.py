@@ -45,7 +45,7 @@ celda_azul = (100, 150, 255)
 velocidad = 400
 velocidad_giro1 = 300
 velocidad_giro2 = 300
-duracion = 10
+duracion = 5
 tiempo_restante = duracion
 terminado = False
 cuenta_regresiva = 0
@@ -64,12 +64,11 @@ boton_mapa4 = pygame.Rect(370, 600, 300, 70)
 # Botones de la pantalla final
 boton_reiniciar = pygame.Rect(370, 540, 300, 70)
 boton_score = pygame.Rect(370, 630, 300, 70)
-boton_mapas = pygame.Rect(370, 450, 300, 70)
+boton_volver = pygame.Rect(800, 780, 200, 70)
 mostrando_score = False
 datos_score =[]
 error_score = ""
 
-boton_volver =  pygame.Rect(370, 670, 300, 60)
 fuente_score = pygame.font.SysFont("Arial",26)
 # ===== MAPA Y OBSTACULOS =====
 
@@ -489,26 +488,9 @@ while True:
         if event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1 and terminado:
                 if boton_reiniciar.collidepoint(event.pos):
-
-                    jugador1_x, jugador1_y = datos_mapa["jugador1_inicio"]
-                    jugador2_x, jugador2_y = datos_mapa["jugador2_inicio"]
-
-                    jugador1_angulo = datos_mapa["jugador1_angulo"]
-                    jugador2_angulo = datos_mapa["jugador2_angulo"]
-
-                    tiempo_restante = duracion
-                    velocidad_giro1 = 300
-                    velocidad_giro2 = 300
-
-                    tablero = [
-                        [int(celda) for celda in fila]
-                        for fila in mapa
-                    ]
-
-                    terminado = False
-                    cuenta_regresiva = 3
-
-                if boton_mapas.collidepoint(event.pos):
+                    elegir_mapa = True
+                elif boton_volver.collidepoint(event.pos):
+                    en_menu = True
                     elegir_mapa = True
 
     # TIEMPO ENTRE ACTUALIZACIONES
@@ -521,6 +503,7 @@ while True:
         )
         texto_jugar = fuente.render("Jugar", True, (255, 255, 255))
         screen.blit(texto_jugar, texto_jugar.get_rect(center=boton_jugar.center))
+
         pygame.display.update()
         continue
 
@@ -652,6 +635,8 @@ while True:
 
             pygame.draw.rect(screen, color, (x, y, celdas, celdas))
 
+            pygame.draw.rect(screen, grid, (x, y, celdas, celdas), 1)
+
     pygame.draw.rect(
         screen, grid,
         (origen_x, origen_y, columnas * celdas, filas * celdas),
@@ -738,14 +723,14 @@ while True:
         rect_texto = texto_ganador.get_rect(center=(520, 320))
         screen.blit(texto_ganador, rect_texto)
 
-        # Boton MAPAS
+        # Boton VOLVER
         pygame.draw.rect(
-            screen, (40, 30, 100), boton_mapas, border_radius=15
+            screen, (40, 30, 100), boton_volver, border_radius=15
         )
-        texto_boton = fuente.render("MAPAS", True, (255, 255, 255))
+        texto_boton = fuente.render("VOLVER", True, (255, 255, 255))
         screen.blit(
             texto_boton,
-            texto_boton.get_rect(center=boton_mapas.center)
+            texto_boton.get_rect(center=boton_volver.center)
         )
 
         # Boton PLAY AGAIN

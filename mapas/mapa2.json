@@ -22,8 +22,8 @@
     900,
     360
   ],
-  "jugador1_angulo": 0,
-  "jugador2_angulo": 180,
+  "jugador1_angulo": 90,
+  "jugador2_angulo": 270,
   "obstaculos": [
     {
       "vertices": [

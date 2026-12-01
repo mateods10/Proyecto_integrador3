@@ -4,11 +4,10 @@ import math
 import os
 import subprocess
 import sys
+import json
 from datetime import datetime
 from pathlib import Path
-import random
 import pygame
-
 
 # ===== CONFIGURACION DEL JUEGO =====
 pygame.init()
@@ -35,14 +34,7 @@ fondo = (35, 40, 50)
 grid = (90, 95, 105)
 color_obstaculo = (35, 200, 50)
 
-# Posiciones iniciales: Rojo y Azul
-jugador1_x = 30
-jugador1_y = 30
-jugador1_angulo = 0
-jugador2_x = 930
-jugador2_y = 690
-jugador2_angulo = 180
-
+# Configuración de jugadores
 radio = 25
 rojo = (255, 60, 60)
 azul = (60, 120, 255)
@@ -53,17 +45,26 @@ celda_azul = (100, 150, 255)
 velocidad = 400
 velocidad_giro1 = 300
 velocidad_giro2 = 300
-duracion = 25
+duracion = 10
 tiempo_restante = duracion
 terminado = False
+cuenta_regresiva = 0
 
 # Menu inicial
 en_menu = True
 boton_jugar = pygame.Rect(370, 405, 300, 70)
 
+# Menu de mapas
+elegir_mapa = True
+boton_mapa1 = pygame.Rect(370, 300, 300, 70)
+boton_mapa2 = pygame.Rect(370, 400, 300, 70)
+boton_mapa3 = pygame.Rect(370, 500, 300, 70)
+boton_mapa4 = pygame.Rect(370, 600, 300, 70)
+
 # Botones de la pantalla final
 boton_reiniciar = pygame.Rect(370, 540, 300, 70)
 boton_score = pygame.Rect(370, 630, 300, 70)
+boton_mapas = pygame.Rect(370, 450, 300, 70)
 mostrando_score = False
 datos_score =[]
 error_score = ""
@@ -72,71 +73,38 @@ boton_volver =  pygame.Rect(370, 670, 300, 60)
 fuente_score = pygame.font.SysFont("Arial",26)
 # ===== MAPA Y OBSTACULOS =====
 
-# ===== GENERAR MAPA ALEATORIO =====
-def generar_mapa():
-    nuevo_mapa = []
+# ===== GENERAR MAPA =====
 
-    for fila in range(filas):
-        nueva_fila = ""
+def cargar_mapa(nombre_archivo):
+    carpeta_proyecto = Path(__file__).resolve().parent.parent
+    ruta = carpeta_proyecto / "mapas" / nombre_archivo
 
-        for columna in range(columnas):
-            celda = random.choice(["0", "1"])
-            nueva_fila += celda
+    with open(ruta, "r", encoding="utf-8") as archivo:
+        datos_mapa = json.load(archivo)
 
-        nuevo_mapa.append(nueva_fila)
+    mapa = datos_mapa["tablero"]
 
-    # Las posiciones iniciales siempre se pueden pintar.
-    nuevo_mapa[0] = "1" + nuevo_mapa[0][1:]
-    nuevo_mapa[-1] = nuevo_mapa[-1][:-1] + "1"
+    tablero = []
 
-    return nuevo_mapa
-# Casillas: 0 = no pintable, 1 = libre, 2 = Rojo, 3 = Azul.
-mapa = generar_mapa()
+    for fila in mapa:
+        nueva_fila = []
 
-# ===== GENERAR OBSTACULOS ALEATORIOS =====
-def generar_obstaculos():
-    formas = [
-        [(0, 0), (150, 0), (150, 150), (0, 150)],
-        [(50, 0), (200, 150), (0, 150)],
-        [(20, 30), (120, 0), (180, 80), (100, 160), (0, 120)]
-    ]
+        for celda in fila:
+            nueva_fila.append(int(celda))
 
-    random.shuffle(formas)
+        tablero.append(nueva_fila)
 
-    # Cada obstaculo ocupa una zona diferente del tablero.
-    zonas = [
-        (100, 120, 300, 220),
-        (540, 100, 300, 240),
-        (260, 440, 450, 230)
-    ]
+    obstaculos = []
 
-    nuevos_obstaculos = []
+    for obstaculo in datos_mapa["obstaculos"]:
+        puntos = []
 
-    for forma, (zx, zy, ancho, alto) in zip(formas, zonas):
-        ancho_forma = max(x for x, y in forma)
-        alto_forma = max(y for x, y in forma)
+        for punto in obstaculo["vertices"]:
+            puntos.append(tuple(punto))
 
-        x = random.randint(zx, zx + ancho - ancho_forma)
-        y = random.randint(zy, zy + alto - alto_forma)
+        obstaculos.append(puntos)
 
-        obstaculo = [
-            (x + px, y + py)
-            for px, py in forma
-        ]
-
-        nuevos_obstaculos.append(obstaculo)
-
-    return nuevos_obstaculos
-
-obstaculos = generar_obstaculos()
-
-# Convertir el mapa de texto en una matriz de numeros
-tablero = []
-for fila in mapa:
-    nueva_fila = []
-    for celda in fila:
-        nueva_fila.append(int(celda))
-    tablero.append(nueva_fila)
+    return datos_mapa, mapa, tablero, obstaculos
 
 
 # ===== COLISIONES ENTRE JUGADORES =====
@@ -152,7 +120,6 @@ def detectar_colision_jugadores(x1, y1, x2, y2, radio):
         return nx, ny, profundidad
 
     return None
-
 
 def resolver_colision_jugadores(x1, y1, x2, y2, radio):
     colision = detectar_colision_jugadores(x1, y1, x2, y2, radio)
@@ -193,7 +160,6 @@ def detectar_colision_obstaculos(px1, py1, a, b, radio):
         return nx, ny, profundidad
 
     return None
-
 
 def resolver_colision_obstaculos(px1, py1, a, b, radio):
     colision = detectar_colision_obstaculos(px1, py1, a, b, radio)
@@ -347,6 +313,7 @@ def extraer_ranking(salida):
 def abrir_score():
     salida = ejecutar_ranking()
     return extraer_ranking(salida)
+
 # ===== DIBUJAR PANTALLA SCORE =====
 def dibujar_score():
     screen.fill(fondo)
@@ -410,6 +377,7 @@ def dibujar_score():
         texto_volver,
         texto_volver.get_rect(center=boton_volver.center)
     )
+
 # ===== BUCLE PRINCIPAL =====
 while True:
 
@@ -423,6 +391,70 @@ while True:
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1 and boton_jugar.collidepoint(event.pos):
                     en_menu = False
+            continue
+
+        if elegir_mapa:
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if event.button == 1:
+                    if boton_mapa1.collidepoint(event.pos):
+
+                        datos_mapa, mapa, tablero, obstaculos = cargar_mapa("mapa1.json")
+
+                        jugador1_x, jugador1_y = datos_mapa["jugador1_inicio"]
+                        jugador2_x, jugador2_y = datos_mapa["jugador2_inicio"]
+
+                        jugador1_angulo = datos_mapa["jugador1_angulo"]
+                        jugador2_angulo = datos_mapa["jugador2_angulo"]
+
+                        tiempo_restante = duracion
+                        terminado = False
+                        elegir_mapa = False
+                        cuenta_regresiva = 3
+
+                    elif boton_mapa2.collidepoint(event.pos):
+
+                        datos_mapa, mapa, tablero, obstaculos = cargar_mapa("mapa2.json")
+
+                        jugador1_x, jugador1_y = datos_mapa["jugador1_inicio"]
+                        jugador2_x, jugador2_y = datos_mapa["jugador2_inicio"]
+
+                        jugador1_angulo = datos_mapa["jugador1_angulo"]
+                        jugador2_angulo = datos_mapa["jugador2_angulo"]
+
+                        tiempo_restante = duracion
+                        terminado = False
+                        elegir_mapa = False
+                        cuenta_regresiva = 3
+
+                    elif boton_mapa3.collidepoint(event.pos):
+
+                        datos_mapa, mapa, tablero, obstaculos = cargar_mapa("mapa3.json")
+
+                        jugador1_x, jugador1_y = datos_mapa["jugador1_inicio"]
+                        jugador2_x, jugador2_y = datos_mapa["jugador2_inicio"]
+
+                        jugador1_angulo = datos_mapa["jugador1_angulo"]
+                        jugador2_angulo = datos_mapa["jugador2_angulo"]
+
+                        tiempo_restante = duracion
+                        terminado = False
+                        elegir_mapa = False
+                        cuenta_regresiva = 3
+
+                    elif boton_mapa4.collidepoint(event.pos):
+
+                        datos_mapa, mapa, tablero, obstaculos = cargar_mapa("mapa4.json")
+
+                        jugador1_x, jugador1_y = datos_mapa["jugador1_inicio"]
+                        jugador2_x, jugador2_y = datos_mapa["jugador2_inicio"]
+
+                        jugador1_angulo = datos_mapa["jugador1_angulo"]
+                        jugador2_angulo = datos_mapa["jugador2_angulo"]
+
+                        tiempo_restante = duracion
+                        terminado = False
+                        elegir_mapa = False
+                        cuenta_regresiva = 3
             continue
 
         if mostrando_score:
@@ -454,25 +486,30 @@ while True:
             print("ERROR SCORE:", repr(error_score))
             mostrando_score = True
 
-        # REINICIAR PARTIDA
         if event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1 and terminado:
                 if boton_reiniciar.collidepoint(event.pos):
-                    jugador1_x = 30
-                    jugador1_y = 30
-                    jugador1_angulo = 0
-                    jugador2_x = 930
-                    jugador2_y = 690
-                    jugador2_angulo = 180
+
+                    jugador1_x, jugador1_y = datos_mapa["jugador1_inicio"]
+                    jugador2_x, jugador2_y = datos_mapa["jugador2_inicio"]
+
+                    jugador1_angulo = datos_mapa["jugador1_angulo"]
+                    jugador2_angulo = datos_mapa["jugador2_angulo"]
+
+                    tiempo_restante = duracion
                     velocidad_giro1 = 300
                     velocidad_giro2 = 300
-                    tiempo_restante = duracion
-                    mapa = generar_mapa()
-                    obstaculos = generar_obstaculos()
+
                     tablero = [
-                        [int(celda) for celda in fila] for fila in mapa
+                        [int(celda) for celda in fila]
+                        for fila in mapa
                     ]
+
                     terminado = False
+                    cuenta_regresiva = 3
+
+                if boton_mapas.collidepoint(event.pos):
+                    elegir_mapa = True
 
     # TIEMPO ENTRE ACTUALIZACIONES
     dt = clock.tick(60) / 1000
@@ -487,35 +524,61 @@ while True:
         pygame.display.update()
         continue
 
-    if not terminado:
+    if elegir_mapa:
+        screen.fill(fondo)
+        pygame.draw.rect(
+            screen, (40, 30, 100), boton_mapa1, border_radius=15
+        )
+        texto_mapa1 = fuente.render("Mapa 1", True, (255, 255, 255))
+        screen.blit(texto_mapa1, texto_mapa1.get_rect(center=boton_mapa1.center))
+
+        pygame.draw.rect(
+            screen, (40, 30, 100), boton_mapa2, border_radius=15
+        )
+        texto_mapa2 = fuente.render("Mapa 2", True, (255, 255, 255))
+        screen.blit(texto_mapa2, texto_mapa2.get_rect(center=boton_mapa2.center))
+
+        pygame.draw.rect(
+            screen, (40, 30, 100), boton_mapa3, border_radius=15
+        )
+        texto_mapa3 = fuente.render("Mapa 3", True, (255, 255, 255))
+        screen.blit(texto_mapa3, texto_mapa3.get_rect(center=boton_mapa3.center))
+
+        pygame.draw.rect(
+            screen, (40, 30, 100), boton_mapa4, border_radius=15
+        )
+        texto_mapa4 = fuente.render("Mapa 4", True, (255, 255, 255))
+        screen.blit(texto_mapa4, texto_mapa4.get_rect(center=boton_mapa4.center))
+
+        pygame.display.update()
+        continue
+
+    # Cuenta regresiva
+    if cuenta_regresiva > 0:
+        cuenta_regresiva -= dt
+        cuenta_regresiva = max(0, cuenta_regresiva)
+
+    if not terminado and cuenta_regresiva <= 0:
         tiempo_restante -= dt
         tecla = pygame.key.get_pressed()
 
         # MOVIMIENTO DEL JUGADOR ROJO
-        anterior1_x = jugador1_x
-        anterior1_y = jugador1_y
         if tecla[pygame.K_SPACE]:
             vx1 = math.cos(math.radians(jugador1_angulo)) * velocidad
             vy1 = math.sin(math.radians(jugador1_angulo)) * velocidad
             jugador1_x += vx1 * dt
             jugador1_y += vy1 * dt
         else:
-            jugador1_angulo = (
-                                      jugador1_angulo + velocidad_giro1 * dt
-                              ) % 360
+            jugador1_angulo = (jugador1_angulo + velocidad_giro1 * dt) % 360
 
         # MOVIMIENTO DEL JUGADOR AZUL
-        anterior2_x = jugador2_x
-        anterior2_y = jugador2_y
         if tecla[pygame.K_RETURN]:
             vx2 = math.cos(math.radians(jugador2_angulo)) * velocidad
             vy2 = math.sin(math.radians(jugador2_angulo)) * velocidad
             jugador2_x += vx2 * dt
             jugador2_y += vy2 * dt
         else:
-            jugador2_angulo = (
-                                      jugador2_angulo + velocidad_giro2 * dt
-                              ) % 360
+            jugador2_angulo = (jugador2_angulo + velocidad_giro2 * dt) % 360
 
         # APLICAR COLISIONES
         jugador1_x, jugador1_y, jugador2_x, jugador2_y = (
@@ -634,6 +697,23 @@ while True:
         (punta2_x + origen_x, punta2_y + origen_y), 4
     )
 
+    # CUENTA REGRESIVA
+    # Dibujar cuenta regresiva
+    if cuenta_regresiva > 0:
+        numero = math.ceil(cuenta_regresiva)
+
+        texto_cuenta = fuenteG.render(
+            str(numero),
+            True,
+            (255, 255, 255)
+        )
+
+        rect_cuenta = texto_cuenta.get_rect(
+            center=screen.get_rect().center
+        )
+
+        screen.blit(texto_cuenta, rect_cuenta)
+
     # TIEMPO RESTANTE
     texto_tiempo = fuente.render(
         f"Tiempo: {math.ceil(tiempo_restante)}", True, grid
@@ -655,8 +735,18 @@ while True:
                 "Empate", True, (255, 255, 255)
             )
 
-        rect_texto = texto_ganador.get_rect(center=(520, 440))
+        rect_texto = texto_ganador.get_rect(center=(520, 320))
         screen.blit(texto_ganador, rect_texto)
+
+        # Boton MAPAS
+        pygame.draw.rect(
+            screen, (40, 30, 100), boton_mapas, border_radius=15
+        )
+        texto_boton = fuente.render("MAPAS", True, (255, 255, 255))
+        screen.blit(
+            texto_boton,
+            texto_boton.get_rect(center=boton_mapas.center)
+        )
 
         # Boton PLAY AGAIN
         pygame.draw.rect(

@@ -162,6 +162,7 @@ bool vaAntes(const Jugador& a, const Jugador& b) {
     return a.jugador < b.jugador;
 }
 
+
 // ============================================================
 // ORDENAR LA LISTA MEDIANTE INSERCION
 //

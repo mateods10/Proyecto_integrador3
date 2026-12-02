@@ -29,7 +29,6 @@ margen = 40
 altura_hud = 120
 origen_x = margen
 origen_y = altura_hud
-
 # Colores
 fondo = (35, 40, 50)
 grid = (90, 95, 105)

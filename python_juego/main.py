@@ -77,7 +77,29 @@ carril_score = pygame.Rect(925, 330, 12, 330)
 arrastrando_score = False
 desfase_score = 0
 
+# ===== SKINS DE LOS JUGADORES =====
+ruta_skins = carpeta_proyecto / "assets" / "fondos"
 
+skin_rojo = pygame.image.load(
+    str(ruta_skins / "rojo.png")
+).convert_alpha()
+
+
+skin_azul = pygame.image.load(
+    str(ruta_skins / "azul.png")
+).convert_alpha()
+
+tamano_skin = radio * 2.5
+
+skin_rojo = pygame.transform.scale( 
+    skin_rojo,
+    (tamano_skin, tamano_skin)
+)
+
+skin_azul = pygame.transform.scale(
+    skin_azul,
+    (tamano_skin, tamano_skin)
+)
 # ===== FONDOS =====
 def cargar_fondo(nombre_archivo):
     ruta = carpeta_proyecto / "assets" / "fondos" / nombre_archivo
@@ -106,11 +128,11 @@ def cargar_fondo(nombre_archivo):
 
 
 fondos = {
-    "inicio": cargar_fondo("menu_principal.png"),
-    "nombres": cargar_fondo("nombres_de_jugadores.png"),
-    "mapas": cargar_fondo("seleccion_de_mapas.png"),
-    "score": cargar_fondo("ranking.png"),
-    "final": cargar_fondo("final_de_partida.png")
+    "inicio": cargar_fondo("menu_principal_pixel.png"),
+    "nombres": cargar_fondo("nombres_de_jugadores_pixel.png"),
+    "mapas": cargar_fondo("seleccion_de_mapas_pixel.png"),
+    "score": cargar_fondo("ranking_pixel.png"),
+    "final": cargar_fondo("final_de_partida_pixel.png")
 }
 
 capa_oscura = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
@@ -1091,17 +1113,36 @@ while True:
         )
 
     # Jugadores.
-    pygame.draw.circle(
-        screen,
-        rojo,
-        (jugador1_x + origen_x, jugador1_y + origen_y),
-        radio
+    # Girar las skins segun la direccion del jugador.
+    imagen_rojo = pygame.transform.rotate(
+        skin_rojo,
+        -jugador1_angulo -90
     )
-    pygame.draw.circle(
-        screen,
-        azul,
-        (jugador2_x + origen_x, jugador2_y + origen_y),
-        radio
+
+    imagen_azul = pygame.transform.rotate(
+        skin_azul,
+        -jugador2_angulo-90
+    )
+
+    # Dibujar cada skin centrada en su jugador.
+    screen.blit(
+        imagen_rojo,
+        imagen_rojo.get_rect(
+            center=(
+                jugador1_x + origen_x,
+                jugador1_y + origen_y
+            )
+        )
+    )
+
+    screen.blit(
+        imagen_azul,
+        imagen_azul.get_rect(
+            center=(
+                jugador2_x + origen_x,
+                jugador2_y + origen_y
+            )
+        )
     )
 
     # Direcciones.

@@ -126,6 +126,6 @@
     "celda_pintable": null,
     "celda_roja": null,
     "celda_azul": null,
-    "fondo": null
+    "fondo": "assets/arenas/mapa3.png"
   }
 }

@@ -89,9 +89,9 @@ skin_azul = pygame.image.load(
     str(ruta_skins / "azul.png")
 ).convert_alpha()
 
-tamano_skin = radio * 2
+tamano_skin = radio * 2.5
 
-skin_rojo = pygame.transform.scale(
+skin_rojo = pygame.transform.scale( 
     skin_rojo,
     (tamano_skin, tamano_skin)
 )

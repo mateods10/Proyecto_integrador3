@@ -10,6 +10,10 @@ from pathlib import Path
 
 import pygame
 
+hitboxes = False
+mostrar_grid = False
+
+# Si faltan imagenes de skins, se dibujan los circulos originales.
 
 # ===== VENTANA Y FUENTES =====
 pygame.init()
@@ -47,8 +51,8 @@ velocidad = 400
 velocidad_giro1 = 300
 velocidad_giro2 = 300
 
-# Conserva la duracion de tu ultima version: 5 segundos.
-duracion = 5
+# Configuracion de tiempo
+duracion = 20
 tiempo_restante = duracion
 cuenta_regresiva = 0
 terminado = False
@@ -77,29 +81,24 @@ carril_score = pygame.Rect(925, 330, 12, 330)
 arrastrando_score = False
 desfase_score = 0
 
+
 # ===== SKINS DE LOS JUGADORES =====
+# Se cargan una sola vez. Se conserva la fisica circular (radio = 25).
 ruta_skins = carpeta_proyecto / "assets" / "fondos"
 
-skin_rojo = pygame.image.load(
-    str(ruta_skins / "rojo.png")
-).convert_alpha()
+def cargar_skin(nombre):
+    ruta = ruta_skins / nombre
+    if not ruta.is_file():
+        print(f"Skin no encontrada: {ruta}. Se dibujara el circulo original.")
+        return None
+    imagen = pygame.image.load(str(ruta)).convert_alpha()
+    tamano = round(radio * 2.5)
+    return pygame.transform.scale(imagen, (tamano, tamano))
+
+skin_rojo = cargar_skin("rojo.png")
+skin_azul = cargar_skin("azul.png")
 
 
-skin_azul = pygame.image.load(
-    str(ruta_skins / "azul.png")
-).convert_alpha()
-
-tamano_skin = radio * 2.5
-
-skin_rojo = pygame.transform.scale( 
-    skin_rojo,
-    (tamano_skin, tamano_skin)
-)
-
-skin_azul = pygame.transform.scale(
-    skin_azul,
-    (tamano_skin, tamano_skin)
-)
 # ===== FONDOS =====
 def cargar_fondo(nombre_archivo):
     ruta = carpeta_proyecto / "assets" / "fondos" / nombre_archivo
@@ -127,12 +126,18 @@ def cargar_fondo(nombre_archivo):
     return fondo_ajustado
 
 
+def cargar_fondo_menu(preferido, alternativo):
+    carpeta = carpeta_proyecto / "assets" / "fondos"
+    archivo = preferido if (carpeta / preferido).is_file() else alternativo
+    return cargar_fondo(archivo)
+
+
 fondos = {
-    "inicio": cargar_fondo("menu_principal_pixel.png"),
-    "nombres": cargar_fondo("nombres_de_jugadores_pixel.png"),
-    "mapas": cargar_fondo("seleccion_de_mapas_pixel.png"),
-    "score": cargar_fondo("ranking_pixel.png"),
-    "final": cargar_fondo("final_de_partida_pixel.png")
+    "inicio": cargar_fondo_menu("menu_principal_pixel.png", "menu_principal.png"),
+    "nombres": cargar_fondo_menu("nombres_de_jugadores_pixel.png", "nombres_de_jugadores.png"),
+    "mapas": cargar_fondo_menu("seleccion_de_mapas_pixel.png", "seleccion_de_mapas.png"),
+    "score": cargar_fondo_menu("ranking_pixel.png", "ranking.png"),
+    "final": cargar_fondo_menu("final_de_partida_pixel.png", "final_de_partida.png")
 }
 
 capa_oscura = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
@@ -142,6 +147,26 @@ capa_oscura.fill((8, 12, 24, 100))
 def dibujar_fondo_menu(pantalla):
     screen.blit(fondos[pantalla], (0, 0))
     screen.blit(capa_oscura, (0, 0))
+
+
+# ===== MAPAS =====
+imagen_arena = None
+
+def cargar_arena(datos_mapa):
+    carpeta_proyecto = Path(__file__).resolve().parent.parent
+
+    ruta_imagen = datos_mapa.get("sprites", {}).get("fondo")
+
+    if ruta_imagen is None:
+        return None
+
+    imagen = pygame.image.load(
+        str(carpeta_proyecto / ruta_imagen)
+    ).convert()
+
+    imagen = pygame.transform.scale(imagen, (960, 720))
+
+    return imagen
 
 
 # ===== BOTONES =====
@@ -829,6 +854,8 @@ while True:
                             cargar_mapa(archivo_mapa)
                         )
 
+                        imagen_arena = cargar_arena(datos_mapa)
+
                         jugador1_x, jugador1_y = (
                             datos_mapa["jugador1_inicio"]
                         )
@@ -1045,6 +1072,10 @@ while True:
     # ===== DIBUJAR TABLERO Y PUNTOS =====
     screen.fill(fondo)
 
+    # Dibujar fondo de la arena
+    if imagen_arena is not None:
+        screen.blit(imagen_arena, (origen_x, origen_y))
+
     puntaje1 = 0
     puntaje2 = 0
 
@@ -1064,28 +1095,26 @@ while True:
             puntaje1 += valor == 2
             puntaje2 += valor == 3
 
-            pygame.draw.rect(
-                screen,
-                colores_celdas[valor],
-                (x, y, celdas, celdas)
-            )
-            pygame.draw.rect(
-                screen,
-                grid,
-                (x, y, celdas, celdas),
-                1
-            )
+            if valor != 0 or imagen_arena is None:
+                pygame.draw.rect(
+                    screen,
+                    colores_celdas[valor],
+                    (x, y, celdas, celdas)
+                )
+            if mostrar_grid:
+                pygame.draw.rect(
+                    screen,
+                    grid,
+                    (x, y, celdas, celdas),
+                    1
+                )
 
+    # Borde negro de 5 px alrededor de toda la arena.
     pygame.draw.rect(
         screen,
-        grid,
-        (
-            origen_x,
-            origen_y,
-            columnas * celdas,
-            filas * celdas
-        ),
-        3
+        (0, 0, 0),
+        (origen_x, origen_y, columnas * celdas, filas * celdas),
+        5
     )
 
     texto = fuente_score.render(
@@ -1102,81 +1131,71 @@ while True:
     )
     screen.blit(texto, (400, 20))
 
-    # Obstaculos.
-    for obstaculo in obstaculos:
-        puntos = [
-            (x + origen_x, y + origen_y)
-            for x, y in obstaculo
-        ]
-        pygame.draw.polygon(
-            screen, color_obstaculo, puntos
+    # Obstaculos: las colisiones siguen activas aunque no se dibujen.
+    if hitboxes or imagen_arena is None:
+        for obstaculo in obstaculos:
+            puntos = [
+                (x + origen_x, y + origen_y)
+                for x, y in obstaculo
+            ]
+            if hitboxes and imagen_arena is not None:
+                pygame.draw.polygon(screen, (255, 0, 255), puntos, 2)
+            else:
+                pygame.draw.polygon(screen, color_obstaculo, puntos)
+
+    # Jugadores: skin rotada en la posicion del circulo de colision.
+    if skin_rojo is not None:
+        imagen_rojo = pygame.transform.rotate(skin_rojo, -jugador1_angulo - 90)
+        screen.blit(
+            imagen_rojo,
+            imagen_rojo.get_rect(center=(round(jugador1_x + origen_x), round(jugador1_y + origen_y)))
+        )
+    else:
+        pygame.draw.circle(screen, rojo, (jugador1_x + origen_x, jugador1_y + origen_y), radio)
+
+    if skin_azul is not None:
+        imagen_azul = pygame.transform.rotate(skin_azul, -jugador2_angulo - 90)
+        screen.blit(
+            imagen_azul,
+            imagen_azul.get_rect(center=(round(jugador2_x + origen_x), round(jugador2_y + origen_y)))
+        )
+    else:
+        pygame.draw.circle(screen, azul, (jugador2_x + origen_x, jugador2_y + origen_y), radio)
+
+    # La linea blanca solo se usa si falta alguna skin.
+    if skin_rojo is None or skin_azul is None:
+        # Direcciones.
+        punta1_x = (
+                jugador1_x
+                + math.cos(math.radians(jugador1_angulo)) * 30
+        )
+        punta1_y = (
+                jugador1_y
+                + math.sin(math.radians(jugador1_angulo)) * 30
+        )
+        punta2_x = (
+                jugador2_x
+                + math.cos(math.radians(jugador2_angulo)) * 30
+        )
+        punta2_y = (
+                jugador2_y
+                + math.sin(math.radians(jugador2_angulo)) * 30
         )
 
-    # Jugadores.
-    # Girar las skins segun la direccion del jugador.
-    imagen_rojo = pygame.transform.rotate(
-        skin_rojo,
-        -jugador1_angulo -90
-    )
-
-    imagen_azul = pygame.transform.rotate(
-        skin_azul,
-        -jugador2_angulo-90
-    )
-
-    # Dibujar cada skin centrada en su jugador.
-    screen.blit(
-        imagen_rojo,
-        imagen_rojo.get_rect(
-            center=(
-                jugador1_x + origen_x,
-                jugador1_y + origen_y
-            )
+        pygame.draw.line(
+            screen,
+            (255, 255, 255),
+            (jugador1_x + origen_x, jugador1_y + origen_y),
+            (punta1_x + origen_x, punta1_y + origen_y),
+            4
         )
-    )
-
-    screen.blit(
-        imagen_azul,
-        imagen_azul.get_rect(
-            center=(
-                jugador2_x + origen_x,
-                jugador2_y + origen_y
-            )
+        pygame.draw.line(
+            screen,
+            (255, 255, 255),
+            (jugador2_x + origen_x, jugador2_y + origen_y),
+            (punta2_x + origen_x, punta2_y + origen_y),
+            4
         )
-    )
-
-    # Direcciones.
-    punta1_x = (
-            jugador1_x
-            + math.cos(math.radians(jugador1_angulo)) * 30
-    )
-    punta1_y = (
-            jugador1_y
-            + math.sin(math.radians(jugador1_angulo)) * 30
-    )
-    punta2_x = (
-            jugador2_x
-            + math.cos(math.radians(jugador2_angulo)) * 30
-    )
-    punta2_y = (
-            jugador2_y
-            + math.sin(math.radians(jugador2_angulo)) * 30
-    )
-
-    pygame.draw.line(
-        screen,
-        (255, 255, 255),
-        (jugador1_x + origen_x, jugador1_y + origen_y),
-        (punta1_x + origen_x, punta1_y + origen_y),
-        4
-    )
-    pygame.draw.line(
-        screen,
-        (255, 255, 255),
-        (jugador2_x + origen_x, jugador2_y + origen_y),
-        (punta2_x + origen_x, punta2_y + origen_y),
-        4
-    )
 
     # Cuenta regresiva.
     if cuenta_regresiva > 0:
@@ -1256,3 +1275,4 @@ while True:
         dibujar_boton(boton_volver, "VOLVER")
 
     pygame.display.update()
+isplay.update()

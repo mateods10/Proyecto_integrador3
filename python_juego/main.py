@@ -36,13 +36,32 @@ columnas = 16
 origen_x = 40
 origen_y = 120
 
+# ===== SPRITES DE LAS CELDAS =====
+ruta_celdas = carpeta_proyecto / "assets" / "celdas"
+
+sprite_apagada = pygame.image.load(
+    str(ruta_celdas / "celda_apagada.png")
+).convert_alpha()
+
+sprite_roja = pygame.image.load(
+    str(ruta_celdas / "celda_roja.png")
+).convert_alpha()
+
+sprite_azul = pygame.image.load(
+    str(ruta_celdas / "celda_azul.png")
+).convert_alpha()
+
+sprites_celdas = {
+    1: sprite_apagada,
+    2: sprite_roja,
+    3: sprite_azul
+}
+
 fondo = (35, 40, 50)
 grid = (90, 95, 105)
 color_obstaculo = (35, 200, 50)
 rojo = (255, 60, 60)
 azul = (60, 120, 255)
-celda_rojo = (255, 100, 100)
-celda_azul = (100, 150, 255)
 
 nombre_jugador1 = "Rojo"
 nombre_jugador2 = "Azul"
@@ -1079,13 +1098,6 @@ while True:
     puntaje1 = 0
     puntaje2 = 0
 
-    colores_celdas = (
-        fondo,
-        grid,
-        celda_rojo,
-        celda_azul
-    )
-
     for row in range(filas):
         for col in range(columnas):
             x = col * celdas + origen_x
@@ -1095,12 +1107,9 @@ while True:
             puntaje1 += valor == 2
             puntaje2 += valor == 3
 
-            if valor != 0 or imagen_arena is None:
-                pygame.draw.rect(
-                    screen,
-                    colores_celdas[valor],
-                    (x, y, celdas, celdas)
-                )
+            if valor in sprites_celdas:
+                screen.blit(sprites_celdas[valor], (x, y))
+
             if mostrar_grid:
                 pygame.draw.rect(
                     screen,

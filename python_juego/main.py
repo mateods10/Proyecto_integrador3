@@ -84,6 +84,7 @@ skin_rojo = pygame.image.load(
     str(ruta_skins / "rojo.png")
 ).convert_alpha()
 
+
 skin_azul = pygame.image.load(
     str(ruta_skins / "azul.png")
 ).convert_alpha()

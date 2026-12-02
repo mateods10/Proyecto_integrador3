@@ -67,6 +67,7 @@ boton_mapa4 = pygame.Rect(370, 600, 300, 70)
 boton_reiniciar = pygame.Rect(370, 540, 300, 70)
 boton_score = pygame.Rect(370, 630, 300, 70)
 boton_volver = pygame.Rect(800, 780, 200, 70)
+boton_jugadores = pygame.Rect(750, 710, 220, 120)
 
 datos_score = []
 error_score = ""
@@ -152,10 +153,23 @@ def dibujar_boton(rectangulo, texto):
 
     imagen_texto = fuente.render(texto, True, (240, 255, 235))
 
-    screen.blit(
-        imagen_texto,
-        imagen_texto.get_rect(center=rectangulo.center)
-    )
+    lineas = texto.split("\n")
+    altura_linea = fuente.get_linesize()
+
+    altura_total = len(lineas) * altura_linea
+    y = rectangulo.centery - altura_total / 2
+
+    for linea in lineas:
+        imagen_texto = fuente.render(linea, True, (240, 255, 235))
+
+        rect_texto = imagen_texto.get_rect(
+            centerx=rectangulo.centerx,
+            y=round(y)
+        )
+
+        screen.blit(imagen_texto, rect_texto)
+
+        y += altura_linea
 
 
 # ===== CARGAR MAPAS JSON =====
@@ -745,6 +759,17 @@ while True:
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1:
                     if boton_jugar.collidepoint(event.pos):
+                        clock.tick()
+                        en_menu = False
+                        elegir_mapa = True
+
+                    elif boton_score_menu.collidepoint(event.pos):
+                        datos_score, error_score = abrir_score()
+                        scroll_score = 0
+                        arrastrando_score = False
+                        mostrando_score = True
+
+                    elif boton_jugadores.collidepoint(event.pos):
                         nombre_jugador1 = pedir_nombre(
                             "Nombre del jugador rojo",
                             rojo
@@ -756,15 +781,6 @@ while True:
                             nombre_jugador1
                         )
 
-                        clock.tick()
-                        en_menu = False
-                        elegir_mapa = True
-
-                    elif boton_score_menu.collidepoint(event.pos):
-                        datos_score, error_score = abrir_score()
-                        scroll_score = 0
-                        arrastrando_score = False
-                        mostrando_score = True
 
             continue
 
@@ -861,6 +877,7 @@ while True:
 
         dibujar_boton(boton_jugar, "JUGAR")
         dibujar_boton(boton_score_menu, "SCORE")
+        dibujar_boton(boton_jugadores, "CAMBIAR\nJUGADORES")
 
         pygame.display.update()
         continue

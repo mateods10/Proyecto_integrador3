@@ -149,24 +149,18 @@ void actualizarJugador(NodoJugador*& head,
 // const Jugador& permite consultar cada jugador
 // sin copiarlo ni modificarlo.
 // ============================================================
+// Ordenar por puntos totales, victorias y nombre.
 bool vaAntes(const Jugador& a, const Jugador& b) {
-
-    // Si las victorias son distintas, decide quien tiene mas.
-    if (a.victorias != b.victorias) {
-        return a.victorias > b.victorias;
-    }
-
-    // Si llegamos aqui, ambos tienen las mismas victorias.
-    // Si sus puntos son distintos, decide quien tiene mas.
     if (a.puntos_totales != b.puntos_totales) {
         return a.puntos_totales > b.puntos_totales;
     }
 
-    // Si tambien tienen los mismos puntos, comparamos el texto.
-    // Por ejemplo, "Azul" va antes que "Rojo".
+    if (a.victorias != b.victorias) {
+        return a.victorias > b.victorias;
+    }
+
     return a.jugador < b.jugador;
 }
-
 
 // ============================================================
 // ORDENAR LA LISTA MEDIANTE INSERCION
@@ -548,5 +542,5 @@ void leerArchivo() {
         delete borrar;
     }
 
-    // fin
+    // fin-
 }

@@ -1,141 +1,183 @@
 ﻿# ===== IMPORTACIONES =====
 import csv
+import json
 import math
 import os
 import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
-import random
+
 import pygame
 
 
-# ===== CONFIGURACION DEL JUEGO =====
+# ===== VENTANA Y FUENTES =====
 pygame.init()
-
-# Ventana y fuentes
-pygame.display.set_caption("Color Battle")
+pygame.display.set_caption("Battle Color 1V1")
 screen = pygame.display.set_mode((1040, 880))
 clock = pygame.time.Clock()
+
 fuente = pygame.font.SysFont("Arial", 32)
 fuenteG = pygame.font.SysFont("Arial", 100)
-texto_ganador = fuenteG.render("", True, (255, 255, 255))
+fuente_titulo = pygame.font.SysFont("Arial", 64, bold=True)
+fuente_ganador = pygame.font.SysFont("Arial", 64, bold=True)
+fuente_score = pygame.font.SysFont("Arial", 26)
 
-# Tablero y margenes
+
+# ===== TABLERO, COLORES Y JUGADORES =====
+carpeta_proyecto = Path(__file__).resolve().parent.parent
 celdas = 60
 filas = 12
 columnas = 16
-margen = 40
-altura_hud = 120
-origen_x = margen
-origen_y = altura_hud
-# Colores
+origen_x = 40
+origen_y = 120
+
 fondo = (35, 40, 50)
 grid = (90, 95, 105)
 color_obstaculo = (35, 200, 50)
-
-# Posiciones iniciales: Rojo y Azul
-jugador1_x = 30
-jugador1_y = 30
-jugador1_angulo = 0
-jugador2_x = 930
-jugador2_y = 690
-jugador2_angulo = 180
-
-radio = 25
 rojo = (255, 60, 60)
 azul = (60, 120, 255)
 celda_rojo = (255, 100, 100)
 celda_azul = (100, 150, 255)
 
-# Movimiento y duracion
+nombre_jugador1 = "Rojo"
+nombre_jugador2 = "Azul"
+radio = 25
 velocidad = 400
 velocidad_giro1 = 300
 velocidad_giro2 = 300
-duracion = 25
+
+# Conserva la duracion de tu ultima version: 5 segundos.
+duracion = 5
 tiempo_restante = duracion
+cuenta_regresiva = 0
 terminado = False
-
-# Menu inicial
 en_menu = True
-boton_jugar = pygame.Rect(370, 405, 300, 70)
+elegir_mapa = True
+mostrando_score = False
 
-# Botones de la pantalla final
+
+# ===== BOTONES Y DESPLAZAMIENTO DE SCORE =====
+boton_jugar = pygame.Rect(370, 405, 300, 70)
+boton_score_menu = pygame.Rect(370, 500, 300, 70)
+boton_mapa1 = pygame.Rect(370, 300, 300, 70)
+boton_mapa2 = pygame.Rect(370, 400, 300, 70)
+boton_mapa3 = pygame.Rect(370, 500, 300, 70)
+boton_mapa4 = pygame.Rect(370, 600, 300, 70)
 boton_reiniciar = pygame.Rect(370, 540, 300, 70)
 boton_score = pygame.Rect(370, 630, 300, 70)
-mostrando_score = False
-datos_score =[]
+boton_volver = pygame.Rect(800, 780, 200, 70)
+
+datos_score = []
 error_score = ""
+scroll_score = 0
+filas_score_visibles = 6
+carril_score = pygame.Rect(925, 330, 12, 330)
+arrastrando_score = False
+desfase_score = 0
 
-boton_volver =  pygame.Rect(370, 670, 300, 60)
-fuente_score = pygame.font.SysFont("Arial",26)
-# ===== MAPA Y OBSTACULOS =====
 
-# ===== GENERAR MAPA ALEATORIO =====
-def generar_mapa():
-    nuevo_mapa = []
+# ===== FONDOS =====
+def cargar_fondo(nombre_archivo):
+    ruta = carpeta_proyecto / "assets" / "fondos" / nombre_archivo
+    imagen = pygame.image.load(str(ruta)).convert()
+    ancho, alto = screen.get_size()
 
-    for fila in range(filas):
-        nueva_fila = ""
+    escala = max(
+        ancho / imagen.get_width(),
+        alto / imagen.get_height()
+    )
 
-        for columna in range(columnas):
-            celda = random.choice(["0", "1"])
-            nueva_fila += celda
+    imagen = pygame.transform.smoothscale(
+        imagen,
+        (
+            math.ceil(imagen.get_width() * escala),
+            math.ceil(imagen.get_height() * escala)
+        )
+    )
 
-        nuevo_mapa.append(nueva_fila)
+    fondo_ajustado = pygame.Surface((ancho, alto)).convert()
+    x = (ancho - imagen.get_width()) // 2
+    y = (alto - imagen.get_height()) // 2
+    fondo_ajustado.blit(imagen, (x, y))
 
-    # Las posiciones iniciales siempre se pueden pintar.
-    nuevo_mapa[0] = "1" + nuevo_mapa[0][1:]
-    nuevo_mapa[-1] = nuevo_mapa[-1][:-1] + "1"
+    return fondo_ajustado
 
-    return nuevo_mapa
-# Casillas: 0 = no pintable, 1 = libre, 2 = Rojo, 3 = Azul.
-mapa = generar_mapa()
 
-# ===== GENERAR OBSTACULOS ALEATORIOS =====
-def generar_obstaculos():
-    formas = [
-        [(0, 0), (150, 0), (150, 150), (0, 150)],
-        [(50, 0), (200, 150), (0, 150)],
-        [(20, 30), (120, 0), (180, 80), (100, 160), (0, 120)]
-    ]
+fondos = {
+    "inicio": cargar_fondo("menu_principal.png"),
+    "nombres": cargar_fondo("nombres_de_jugadores.png"),
+    "mapas": cargar_fondo("seleccion_de_mapas.png"),
+    "score": cargar_fondo("ranking.png"),
+    "final": cargar_fondo("final_de_partida.png")
+}
 
-    random.shuffle(formas)
+capa_oscura = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
+capa_oscura.fill((8, 12, 24, 100))
 
-    # Cada obstaculo ocupa una zona diferente del tablero.
-    zonas = [
-        (100, 120, 300, 220),
-        (540, 100, 300, 240),
-        (260, 440, 450, 230)
-    ]
 
-    nuevos_obstaculos = []
+def dibujar_fondo_menu(pantalla):
+    screen.blit(fondos[pantalla], (0, 0))
+    screen.blit(capa_oscura, (0, 0))
 
-    for forma, (zx, zy, ancho, alto) in zip(formas, zonas):
-        ancho_forma = max(x for x, y in forma)
-        alto_forma = max(y for x, y in forma)
 
-        x = random.randint(zx, zx + ancho - ancho_forma)
-        y = random.randint(zy, zy + alto - alto_forma)
+# ===== BOTONES =====
+def dibujar_boton(rectangulo, texto):
+    encima = rectangulo.collidepoint(pygame.mouse.get_pos())
 
-        obstaculo = [
-            (x + px, y + py)
-            for px, py in forma
+    color_fondo = (35, 65, 45) if encima else (20, 30, 40)
+    color_borde = (180, 255, 130) if encima else (100, 190, 80)
+
+    pygame.draw.rect(
+        screen,
+        (8, 12, 18),
+        rectangulo.move(0, 5),
+        border_radius=15
+    )
+
+    pygame.draw.rect(
+        screen,
+        color_fondo,
+        rectangulo,
+        border_radius=15
+    )
+
+    pygame.draw.rect(
+        screen,
+        color_borde,
+        rectangulo,
+        width=2,
+        border_radius=15
+    )
+
+    imagen_texto = fuente.render(texto, True, (240, 255, 235))
+
+    screen.blit(
+        imagen_texto,
+        imagen_texto.get_rect(center=rectangulo.center)
+    )
+
+
+# ===== CARGAR MAPAS JSON =====
+def cargar_mapa(nombre_archivo):
+    ruta = carpeta_proyecto / "mapas" / nombre_archivo
+
+    with ruta.open("r", encoding="utf-8") as archivo:
+        datos_mapa = json.load(archivo)
+
+    mapa = datos_mapa["tablero"]
+    tablero = [[int(celda) for celda in fila] for fila in mapa]
+
+    obstaculos = []
+
+    for obstaculo in datos_mapa["obstaculos"]:
+        puntos = [
+            tuple(punto)
+            for punto in obstaculo["vertices"]
         ]
+        obstaculos.append(puntos)
 
-        nuevos_obstaculos.append(obstaculo)
-
-    return nuevos_obstaculos
-
-obstaculos = generar_obstaculos()
-
-# Convertir el mapa de texto en una matriz de numeros
-tablero = []
-for fila in mapa:
-    nueva_fila = []
-    for celda in fila:
-        nueva_fila.append(int(celda))
-    tablero.append(nueva_fila)
+    return datos_mapa, mapa, tablero, obstaculos
 
 
 # ===== COLISIONES ENTRE JUGADORES =====
@@ -144,21 +186,25 @@ def detectar_colision_jugadores(x1, y1, x2, y2, radio):
     dy = y2 - y1
     distancia = math.hypot(dx, dy)
 
-    if distancia < 2 * radio and distancia != 0:
-        nx = dx / distancia
-        ny = dy / distancia
-        profundidad = 2 * radio - distancia
-        return nx, ny, profundidad
+    if 0 < distancia < 2 * radio:
+        return (
+            dx / distancia,
+            dy / distancia,
+            2 * radio - distancia
+        )
 
     return None
 
 
 def resolver_colision_jugadores(x1, y1, x2, y2, radio):
-    colision = detectar_colision_jugadores(x1, y1, x2, y2, radio)
+    colision = detectar_colision_jugadores(
+        x1, y1, x2, y2, radio
+    )
 
     if colision is not None:
         nx, ny, profundidad = colision
         correccion = profundidad / 2
+
         x1 -= nx * correccion
         y1 -= ny * correccion
         x2 += nx * correccion
@@ -168,97 +214,125 @@ def resolver_colision_jugadores(x1, y1, x2, y2, radio):
 
 
 # ===== COLISIONES CON OBSTACULOS =====
-def detectar_colision_obstaculos(px1, py1, a, b, radio):
+def detectar_colision_obstaculos(px, py, a, b, radio):
     ax, ay = a
     bx, by = b
     vx = bx - ax
     vy = by - ay
-    x = px1 - ax
-    y = py1 - ay
 
-    t = (x * vx + y * vy) / (vx ** 2 + vy ** 2)
+    longitud_cuadrada = vx ** 2 + vy ** 2
+
+    if longitud_cuadrada == 0:
+        return None
+
+    t = (
+                (px - ax) * vx + (py - ay) * vy
+        ) / longitud_cuadrada
+
     t = max(0, min(1, t))
+
     cx = ax + t * vx
     cy = ay + t * vy
-
-    dx = px1 - cx
-    dy = py1 - cy
+    dx = px - cx
+    dy = py - cy
     distancia = math.hypot(dx, dy)
 
-    if distancia < radio and distancia != 0:
-        nx = dx / distancia
-        ny = dy / distancia
-        profundidad = radio - distancia
-        return nx, ny, profundidad
+    if 0 < distancia < radio:
+        return (
+            dx / distancia,
+            dy / distancia,
+            radio - distancia
+        )
 
     return None
 
 
-def resolver_colision_obstaculos(px1, py1, a, b, radio):
-    colision = detectar_colision_obstaculos(px1, py1, a, b, radio)
+def resolver_colision_obstaculos(px, py, a, b, radio):
+    colision = detectar_colision_obstaculos(
+        px, py, a, b, radio
+    )
 
     if colision is not None:
         nx, ny, profundidad = colision
-        px1 += nx * profundidad
-        py1 += ny * profundidad
+        px += nx * profundidad
+        py += ny * profundidad
 
-    return px1, py1
+    return px, py
 
 
-# ===== GUARDAR RESULTADOS EN CSV =====
+# ===== GUARDAR PARTIDAS SIN BORRAR EL HISTORIAL =====
 def guardar_resultado(puntaje1, puntaje2):
-    ruta = (
-            Path(__file__).resolve().parent.parent / "data" / "historial.csv"
-    )
+    ruta = carpeta_proyecto / "data" / "historial.csv"
     ruta.parent.mkdir(parents=True, exist_ok=True)
 
     encabezado = [
-        "id_partida", "jugador1", "puntaje1", "jugador2",
-        "puntaje2", "ganador", "fecha"
+        "id_partida",
+        "jugador1",
+        "puntaje1",
+        "jugador2",
+        "puntaje2",
+        "ganador",
+        "fecha"
     ]
 
     if puntaje1 > puntaje2:
-        ganador = "Rojo"
+        ganador = nombre_jugador1
     elif puntaje2 > puntaje1:
-        ganador = "Azul"
+        ganador = nombre_jugador2
     else:
         ganador = "EMPATE"
 
-    # Obtener el ultimo identificador registrado
     ultimo_id = 0
+
     if ruta.exists():
-        with ruta.open("r", newline="", encoding="utf-8") as archivo:
-            lector = csv.DictReader(archivo)
-            for fila in lector:
+        with ruta.open(
+                "r", newline="", encoding="utf-8"
+        ) as archivo:
+            for fila in csv.DictReader(archivo):
                 try:
-                    id_actual = int(fila["id_partida"])
-                    ultimo_id = max(ultimo_id, id_actual)
+                    ultimo_id = max(
+                        ultimo_id,
+                        int(fila["id_partida"])
+                    )
                 except (ValueError, KeyError, TypeError):
                     continue
 
     nuevo_id = ultimo_id + 1
     fecha = datetime.now().strftime("%Y-%m-%d")
-    archivo_nuevo = not ruta.exists() or ruta.stat().st_size == 0
+    archivo_nuevo = (
+            not ruta.exists() or ruta.stat().st_size == 0
+    )
 
-    # Agregar la partida sin borrar las anteriores
-    with ruta.open("a", newline="", encoding="utf-8") as archivo:
+    with ruta.open(
+            "a", newline="", encoding="utf-8"
+    ) as archivo:
         escritor = csv.writer(archivo)
+
         if archivo_nuevo:
             escritor.writerow(encabezado)
+
         escritor.writerow([
-            nuevo_id, "Rojo", puntaje1, "Azul", puntaje2, ganador, fecha
+            nuevo_id,
+            nombre_jugador1,
+            puntaje1,
+            nombre_jugador2,
+            puntaje2,
+            ganador,
+            fecha
         ])
 
     print(f"Partida {nuevo_id} guardada correctamente.")
     return nuevo_id
 
 
-# ===== EJECUTAR RANKING DE C++ =====
+# ===== EJECUTAR C++ =====
 def ejecutar_ranking():
-    carpeta_proyecto = Path(__file__).resolve().parent.parent
     ejecutable = (
-            carpeta_proyecto / "cmake-build-debug" / "Proyecto_integrador.exe"
+            carpeta_proyecto
+            / "cmake-build-debug"
+            / "Proyecto_integrador.exe"
     )
+
     carpeta_mingw = Path(
         r"C:\Program Files\JetBrains\CLion 2026.2.2\bin\mingw\bin"
     )
@@ -266,12 +340,13 @@ def ejecutar_ranking():
     if not ejecutable.is_file():
         print(f"No se encontro el ejecutable: {ejecutable}")
         print("Compila primero Proyecto_integrador en CLion.")
-        return
+        return None
 
-    # Indicar donde estan las DLL de MinGW
     entorno = os.environ.copy()
     entorno["PATH"] = (
-            str(carpeta_mingw) + os.pathsep + entorno.get("PATH", "")
+            str(carpeta_mingw)
+            + os.pathsep
+            + entorno.get("PATH", "")
     )
 
     try:
@@ -280,23 +355,29 @@ def ejecutar_ranking():
             cwd=str(carpeta_proyecto),
             env=entorno,
             check=True,
-            capture_output = True,
-            text = True,
-            errors = "replace"
-
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace"
         )
-        print(resultado.stdout, end = "")
+
+        print(resultado.stdout, end="")
         return resultado.stdout
+
     except (OSError, subprocess.CalledProcessError) as error:
-        print (f"No se pudo ejecutar el ranking: {error}")
+        print(f"No se pudo ejecutar el ranking: {error}")
+
+        if getattr(error, "stderr", None):
+            print(error.stderr)
+
         return None
 
 
-# ===== EXTRAER DATOS DEL RANKING DE C++ =====
-
+# ===== INTERPRETAR EL RANKING YA ORDENADO POR C++ =====
 def extraer_ranking(salida):
     if salida is None:
-        return[],"No se pudo ejecutar el ranking de C++"
+        return [], "No se pudo ejecutar el ranking de C++."
+
     jugadores = []
     leyendo_ranking = False
 
@@ -313,20 +394,27 @@ def extraer_ranking(salida):
         partes = linea.split("|")
 
         if len(partes) != 4:
-            return[], "El formato no es es el esperado"
+            return [], "El formato del ranking no es el esperado."
 
         nombre = partes[0].strip()
-        # Quitar una numeracion como "1. Rojo", si existe
-        numero, separador, resto = nombre.partition (". ")
+
+        numero, separador, resto = nombre.partition(". ")
+
         if separador and numero.isdigit():
             nombre = resto
 
         try:
-            partidas = int(partes[1].split(":", 1)[1].strip())
-            victorias = int(partes[2].split(":", 1)[1].strip())
-            puntos = int(partes[3].split(":", 1)[1].strip())
+            partidas = int(
+                partes[1].split(":", 1)[1].strip()
+            )
+            victorias = int(
+                partes[2].split(":", 1)[1].strip()
+            )
+            puntos = int(
+                partes[3].split(":", 1)[1].strip()
+            )
         except (ValueError, IndexError):
-            return[], "No se pudieron interpretar los resultados"
+            return [], "No se pudieron interpretar los resultados."
 
         jugadores.append({
             "posicion": len(jugadores) + 1,
@@ -334,23 +422,53 @@ def extraer_ranking(salida):
             "partidas": partidas,
             "victorias": victorias,
             "puntos": puntos
-
         })
+
     if not jugadores:
-        return[],"Todavia no hay resultados para mostrar"
+        return [], "Todavia no hay resultados para mostrar."
 
     return jugadores, ""
 
 
-# ===== CARGAR SCORE DESDE C++ =====
 def abrir_score():
-    salida = ejecutar_ranking()
-    return extraer_ranking(salida)
-# ===== DIBUJAR PANTALLA SCORE =====
-def dibujar_score():
-    screen.fill(fondo)
+    return extraer_ranking(ejecutar_ranking())
 
-    # Fondo del panel
+
+# ===== BARRA DE DESPLAZAMIENTO =====
+def obtener_barra_score():
+    total = len(datos_score)
+
+    if total <= filas_score_visibles:
+        return None
+
+    alto = max(
+        35,
+        int(
+            carril_score.height
+            * filas_score_visibles
+            / total
+        )
+    )
+
+    limite = total - filas_score_visibles
+    recorrido = carril_score.height - alto
+
+    y = carril_score.y + round(
+        scroll_score / limite * recorrido
+    )
+
+    return pygame.Rect(
+        carril_score.x,
+        y,
+        carril_score.width,
+        alto
+    )
+
+
+# ===== PANTALLA SCORE =====
+def dibujar_score():
+    dibujar_fondo_menu("score")
+
     pygame.draw.rect(
         screen,
         (45, 50, 65),
@@ -358,31 +476,50 @@ def dibujar_score():
         border_radius=20
     )
 
-    # Titulo
-    titulo = fuente.render("SCORE GENERAL", True, (255, 255, 255))
-    screen.blit(titulo, titulo.get_rect(center=(520, 180)))
+    titulo = fuente.render(
+        "SCORE GENERAL",
+        True,
+        (255, 255, 255)
+    )
+    screen.blit(
+        titulo,
+        titulo.get_rect(center=(520, 180))
+    )
 
     if error_score:
         mensaje = fuente_score.render(
-            error_score, True, (255, 180, 120)
+            error_score,
+            True,
+            (255, 180, 120)
         )
-        screen.blit(mensaje, mensaje.get_rect(center=(520, 360)))
+        screen.blit(
+            mensaje,
+            mensaje.get_rect(center=(520, 360))
+        )
 
     else:
-        # Posiciones horizontales de las cinco columnas
         columnas_x = (115, 235, 440, 600, 790)
         encabezados = (
-            "Puesto", "Jugador", "Partidas", "Victorias", "Puntos"
+            "Puesto",
+            "Jugador",
+            "Partidas",
+            "Victorias",
+            "Puntos"
         )
 
         for x, encabezado in zip(columnas_x, encabezados):
             texto = fuente_score.render(
-                encabezado, True, (170, 195, 255)
+                encabezado,
+                True,
+                (170, 195, 255)
             )
             screen.blit(texto, (x, 280))
 
-        # Una fila por jugador
-        for i, jugador in enumerate(datos_score):
+        visibles = datos_score[
+            scroll_score:scroll_score + filas_score_visibles
+        ]
+
+        for i, jugador in enumerate(visibles):
             y = 340 + i * 55
 
             valores = (
@@ -395,131 +532,399 @@ def dibujar_score():
 
             for x, valor in zip(columnas_x, valores):
                 texto = fuente_score.render(
-                    str(valor), True, (255, 255, 255)
+                    str(valor),
+                    True,
+                    (255, 255, 255)
                 )
                 screen.blit(texto, (x, y))
 
-    # Boton para regresar
-    pygame.draw.rect(
-        screen, (40, 30, 100), boton_volver, border_radius=15
-    )
+    barra = obtener_barra_score()
 
-    texto_volver = fuente.render("VOLVER", True, (255, 255, 255))
-    screen.blit(
-        texto_volver,
-        texto_volver.get_rect(center=boton_volver.center)
-    )
-# ===== BUCLE PRINCIPAL =====
+    if barra is not None:
+        pygame.draw.rect(
+            screen,
+            (20, 30, 40),
+            carril_score,
+            border_radius=6
+        )
+
+        pygame.draw.rect(
+            screen,
+            (170, 185, 175),
+            barra,
+            border_radius=6
+        )
+
+    dibujar_boton(boton_volver, "VOLVER")
+
+
+# ===== ENTRADA DE NOMBRES =====
+def pedir_nombre(titulo, color, otro_nombre=""):
+    nombre = ""
+    mensaje = ""
+
+    while True:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_BACKSPACE:
+                    nombre = nombre[:-1]
+                    mensaje = ""
+
+                elif event.key == pygame.K_RETURN:
+                    nombre_limpio = nombre.strip()
+
+                    if not nombre_limpio:
+                        mensaje = "Escribe un nombre."
+
+                    elif nombre_limpio.casefold() == "empate":
+                        mensaje = (
+                            "EMPATE esta reservado. Elige otro nombre."
+                        )
+
+                    elif (
+                            nombre_limpio.casefold()
+                            == otro_nombre.casefold()
+                    ):
+                        mensaje = (
+                            "Los jugadores deben tener nombres diferentes."
+                        )
+
+                    else:
+                        return nombre_limpio
+
+                else:
+                    caracter = event.unicode
+
+                    if (
+                            len(caracter) == 1
+                            and (
+                            caracter.isalnum()
+                            or caracter in " _-"
+                    )
+                            and len(nombre) < 12
+                    ):
+                        nombre += caracter
+                        mensaje = ""
+
+        dibujar_fondo_menu("nombres")
+
+        texto_titulo = fuente.render(
+            titulo, True, color
+        )
+        screen.blit(
+            texto_titulo,
+            texto_titulo.get_rect(center=(520, 260))
+        )
+
+        pygame.draw.rect(
+            screen,
+            color,
+            (270, 350, 500, 65),
+            width=3,
+            border_radius=10
+        )
+
+        texto_nombre = fuente.render(
+            nombre, True, (255, 255, 255)
+        )
+        screen.blit(texto_nombre, (285, 365))
+
+        ayuda = fuente_score.render(
+            "Escribe tu nombre y pulsa ENTER. Maximo 12 caracteres.",
+            True,
+            (220, 220, 220)
+        )
+        screen.blit(
+            ayuda,
+            ayuda.get_rect(center=(520, 460))
+        )
+
+        texto_error = fuente_score.render(
+            mensaje, True, (255, 180, 120)
+        )
+        screen.blit(
+            texto_error,
+            texto_error.get_rect(center=(520, 510))
+        )
+
+        pygame.display.update()
+        clock.tick(60)
+
+
+# ===== BUCLE PRINCIPAL: EVENTOS =====
 while True:
-
-    # EVENTOS: cerrar ventana, soltar teclas y pulsar botones
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             pygame.quit()
             sys.exit()
-            # Controles exclusivos de la pantalla SCORE
-        if en_menu:
-            if event.type == pygame.MOUSEBUTTONDOWN:
-                if event.button == 1 and boton_jugar.collidepoint(event.pos):
-                    en_menu = False
-            continue
 
+        # Atender SCORE antes de los otros menus.
         if mostrando_score:
+            limite = max(
+                0,
+                len(datos_score) - filas_score_visibles
+            )
+            barra = obtener_barra_score()
+
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     mostrando_score = False
+                    arrastrando_score = False
+
+            elif event.type == pygame.MOUSEWHEEL:
+                scroll_score = max(
+                    0,
+                    min(scroll_score - event.y, limite)
+                )
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1:
                     if boton_volver.collidepoint(event.pos):
                         mostrando_score = False
+                        arrastrando_score = False
+
+                    elif barra is not None:
+                        if carril_score.collidepoint(event.pos):
+                            arrastrando_score = True
+
+                            if barra.collidepoint(event.pos):
+                                desfase_score = event.pos[1] - barra.y
+                            else:
+                                desfase_score = barra.height // 2
+
+                            recorrido = (
+                                    carril_score.height - barra.height
+                            )
+
+                            proporcion = (
+                                                 event.pos[1]
+                                                 - carril_score.y
+                                                 - desfase_score
+                                         ) / recorrido
+
+                            scroll_score = max(
+                                0,
+                                min(
+                                    round(proporcion * limite),
+                                    limite
+                                )
+                            )
+
+            elif event.type == pygame.MOUSEBUTTONUP:
+                if event.button == 1:
+                    arrastrando_score = False
+
+            elif event.type == pygame.MOUSEMOTION:
+                if arrastrando_score and barra is not None:
+                    recorrido = (
+                            carril_score.height - barra.height
+                    )
+
+                    proporcion = (
+                                         event.pos[1]
+                                         - carril_score.y
+                                         - desfase_score
+                                 ) / recorrido
+
+                    scroll_score = max(
+                        0,
+                        min(
+                            round(proporcion * limite),
+                            limite
+                        )
+                    )
 
             continue
 
+        # Menu inicial.
+        if en_menu:
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if event.button == 1:
+                    if boton_jugar.collidepoint(event.pos):
+                        nombre_jugador1 = pedir_nombre(
+                            "Nombre del jugador rojo",
+                            rojo
+                        )
+
+                        nombre_jugador2 = pedir_nombre(
+                            "Nombre del jugador azul",
+                            azul,
+                            nombre_jugador1
+                        )
+
+                        clock.tick()
+                        en_menu = False
+                        elegir_mapa = True
+
+                    elif boton_score_menu.collidepoint(event.pos):
+                        datos_score, error_score = abrir_score()
+                        scroll_score = 0
+                        arrastrando_score = False
+                        mostrando_score = True
+
+            continue
+
+        # Elegir y preparar uno de los cuatro mapas.
+        if elegir_mapa:
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if event.button == 1:
+                    archivo_mapa = None
+
+                    if boton_mapa1.collidepoint(event.pos):
+                        archivo_mapa = "mapa1.json"
+
+                    elif boton_mapa2.collidepoint(event.pos):
+                        archivo_mapa = "mapa2.json"
+
+                    elif boton_mapa3.collidepoint(event.pos):
+                        archivo_mapa = "mapa3.json"
+
+                    elif boton_mapa4.collidepoint(event.pos):
+                        archivo_mapa = "mapa4.json"
+
+                    if archivo_mapa is not None:
+                        datos_mapa, mapa, tablero, obstaculos = (
+                            cargar_mapa(archivo_mapa)
+                        )
+
+                        jugador1_x, jugador1_y = (
+                            datos_mapa["jugador1_inicio"]
+                        )
+                        jugador2_x, jugador2_y = (
+                            datos_mapa["jugador2_inicio"]
+                        )
+
+                        jugador1_angulo = (
+                            datos_mapa["jugador1_angulo"]
+                        )
+                        jugador2_angulo = (
+                            datos_mapa["jugador2_angulo"]
+                        )
+
+                        velocidad_giro1 = 300
+                        velocidad_giro2 = 300
+                        tiempo_restante = duracion
+                        cuenta_regresiva = 3
+                        terminado = False
+                        elegir_mapa = False
+
+            continue
+
+        # Cambiar el sentido de giro al soltar la tecla.
         if event.type == pygame.KEYUP:
             if event.key == pygame.K_SPACE:
                 velocidad_giro1 = -velocidad_giro1
+
             if event.key == pygame.K_RETURN:
                 velocidad_giro2 = -velocidad_giro2
 
-        if (
-                event.type == pygame.MOUSEBUTTONDOWN
-                and event.button == 1
-                and terminado
-                and boton_score.collidepoint(event.pos)
-        ):
-            datos_score, error_score = abrir_score()
-            print("DATOS SCORE:", datos_score)
-            print("ERROR SCORE:", repr(error_score))
-            mostrando_score = True
-
-        # REINICIAR PARTIDA
+        # Consultar event.pos solamente en eventos de clic.
         if event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1 and terminado:
-                if boton_reiniciar.collidepoint(event.pos):
-                    jugador1_x = 30
-                    jugador1_y = 30
-                    jugador1_angulo = 0
-                    jugador2_x = 930
-                    jugador2_y = 690
-                    jugador2_angulo = 180
-                    velocidad_giro1 = 300
-                    velocidad_giro2 = 300
-                    tiempo_restante = duracion
-                    mapa = generar_mapa()
-                    obstaculos = generar_obstaculos()
-                    tablero = [
-                        [int(celda) for celda in fila] for fila in mapa
-                    ]
-                    terminado = False
+                if boton_score.collidepoint(event.pos):
+                    datos_score, error_score = abrir_score()
+                    scroll_score = 0
+                    arrastrando_score = False
+                    mostrando_score = True
 
-    # TIEMPO ENTRE ACTUALIZACIONES
+                elif boton_reiniciar.collidepoint(event.pos):
+                    elegir_mapa = True
+
+                elif boton_volver.collidepoint(event.pos):
+                    en_menu = True
+                    elegir_mapa = True
+
+    # ===== DIBUJAR MENUS =====
     dt = clock.tick(60) / 1000
 
-    if en_menu:
-        screen.fill(fondo)
-        pygame.draw.rect(
-            screen, (40, 30, 100), boton_jugar, border_radius=15
-        )
-        texto_jugar = fuente.render("Jugar", True, (255, 255, 255))
-        screen.blit(texto_jugar, texto_jugar.get_rect(center=boton_jugar.center))
+    if mostrando_score:
+        dibujar_score()
         pygame.display.update()
         continue
 
-    if not terminado:
+    if en_menu:
+        dibujar_fondo_menu("inicio")
+
+        titulo_menu = fuente_titulo.render(
+            "BATTLE COLOR 1V1",
+            True,
+            (180, 255, 130)
+        )
+        screen.blit(
+            titulo_menu,
+            titulo_menu.get_rect(center=(520, 250))
+        )
+
+        dibujar_boton(boton_jugar, "JUGAR")
+        dibujar_boton(boton_score_menu, "SCORE")
+
+        pygame.display.update()
+        continue
+
+    if elegir_mapa:
+        dibujar_fondo_menu("mapas")
+
+        dibujar_boton(boton_mapa1, "MAPA 1")
+        dibujar_boton(boton_mapa2, "MAPA 2")
+        dibujar_boton(boton_mapa3, "MAPA 3")
+        dibujar_boton(boton_mapa4, "MAPA 4")
+
+        pygame.display.update()
+        continue
+
+    # ===== ACTUALIZAR LA PARTIDA =====
+    if cuenta_regresiva > 0:
+        cuenta_regresiva = max(
+            0, cuenta_regresiva - dt
+        )
+
+    if not terminado and cuenta_regresiva <= 0:
         tiempo_restante -= dt
         tecla = pygame.key.get_pressed()
 
-        # MOVIMIENTO DEL JUGADOR ROJO
-        anterior1_x = jugador1_x
-        anterior1_y = jugador1_y
         if tecla[pygame.K_SPACE]:
-            vx1 = math.cos(math.radians(jugador1_angulo)) * velocidad
-            vy1 = math.sin(math.radians(jugador1_angulo)) * velocidad
-            jugador1_x += vx1 * dt
-            jugador1_y += vy1 * dt
+            jugador1_x += (
+                    math.cos(math.radians(jugador1_angulo))
+                    * velocidad
+                    * dt
+            )
+            jugador1_y += (
+                    math.sin(math.radians(jugador1_angulo))
+                    * velocidad
+                    * dt
+            )
         else:
             jugador1_angulo = (
                                       jugador1_angulo + velocidad_giro1 * dt
                               ) % 360
 
-        # MOVIMIENTO DEL JUGADOR AZUL
-        anterior2_x = jugador2_x
-        anterior2_y = jugador2_y
         if tecla[pygame.K_RETURN]:
-            vx2 = math.cos(math.radians(jugador2_angulo)) * velocidad
-            vy2 = math.sin(math.radians(jugador2_angulo)) * velocidad
-            jugador2_x += vx2 * dt
-            jugador2_y += vy2 * dt
+            jugador2_x += (
+                    math.cos(math.radians(jugador2_angulo))
+                    * velocidad
+                    * dt
+            )
+            jugador2_y += (
+                    math.sin(math.radians(jugador2_angulo))
+                    * velocidad
+                    * dt
+            )
         else:
             jugador2_angulo = (
                                       jugador2_angulo + velocidad_giro2 * dt
                               ) % 360
 
-        # APLICAR COLISIONES
         jugador1_x, jugador1_y, jugador2_x, jugador2_y = (
             resolver_colision_jugadores(
-                jugador1_x, jugador1_y, jugador2_x, jugador2_y, radio
+                jugador1_x,
+                jugador1_y,
+                jugador2_x,
+                jugador2_y,
+                radio
             )
         )
 
@@ -527,156 +932,269 @@ while True:
             for i in range(len(obstaculo)):
                 a = obstaculo[i]
                 b = obstaculo[(i + 1) % len(obstaculo)]
-                jugador1_x, jugador1_y = resolver_colision_obstaculos(
-                    jugador1_x, jugador1_y, a, b, radio
-                )
-                jugador2_x, jugador2_y = resolver_colision_obstaculos(
-                    jugador2_x, jugador2_y, a, b, radio
+
+                jugador1_x, jugador1_y = (
+                    resolver_colision_obstaculos(
+                        jugador1_x,
+                        jugador1_y,
+                        a,
+                        b,
+                        radio
+                    )
                 )
 
-        # LIMITES DEL TABLERO
-        jugador1_x = max(radio, min(jugador1_x, 960 - radio))
-        jugador1_y = max(radio, min(jugador1_y, 720 - radio))
-        jugador2_x = max(radio, min(jugador2_x, 960 - radio))
-        jugador2_y = max(radio, min(jugador2_y, 720 - radio))
+                jugador2_x, jugador2_y = (
+                    resolver_colision_obstaculos(
+                        jugador2_x,
+                        jugador2_y,
+                        a,
+                        b,
+                        radio
+                    )
+                )
 
-        # PINTAR CASILLAS
+        jugador1_x = max(
+            radio,
+            min(jugador1_x, columnas * celdas - radio)
+        )
+        jugador1_y = max(
+            radio,
+            min(jugador1_y, filas * celdas - radio)
+        )
+        jugador2_x = max(
+            radio,
+            min(jugador2_x, columnas * celdas - radio)
+        )
+        jugador2_y = max(
+            radio,
+            min(jugador2_y, filas * celdas - radio)
+        )
+
         columna1 = int(jugador1_x // celdas)
         fila1 = int(jugador1_y // celdas)
+        columna2 = int(jugador2_x // celdas)
+        fila2 = int(jugador2_y // celdas)
+
         if tablero[fila1][columna1] != 0:
             tablero[fila1][columna1] = 2
 
-        columna2 = int(jugador2_x // celdas)
-        fila2 = int(jugador2_y // celdas)
         if tablero[fila2][columna2] != 0:
             tablero[fila2][columna2] = 3
 
-        # FINALIZAR PARTIDA: contar, guardar y ejecutar C++
+        # Guardar una sola vez al terminar.
         if tiempo_restante <= 0:
             tiempo_restante = 0
             terminado = True
+
             puntaje1_final = sum(
-                celda == 2 for fila in tablero for celda in fila
+                celda == 2
+                for fila in tablero
+                for celda in fila
             )
             puntaje2_final = sum(
-                celda == 3 for fila in tablero for celda in fila
+                celda == 3
+                for fila in tablero
+                for celda in fila
             )
-            guardar_resultado(puntaje1_final, puntaje2_final)
+
+            guardar_resultado(
+                puntaje1_final,
+                puntaje2_final
+            )
             ejecutar_ranking()
 
-    # ===== DIBUJADO DE LA PANTALLA =====
+    # ===== DIBUJAR TABLERO Y PUNTOS =====
     screen.fill(fondo)
 
-    # TABLERO Y CONTEO DE PUNTOS
     puntaje1 = 0
     puntaje2 = 0
+
+    colores_celdas = (
+        fondo,
+        grid,
+        celda_rojo,
+        celda_azul
+    )
+
     for row in range(filas):
         for col in range(columnas):
             x = col * celdas + origen_x
             y = row * celdas + origen_y
+            valor = tablero[row][col]
 
-            if tablero[row][col] == 0:
-                color = fondo
-            elif tablero[row][col] == 1:
-                color = grid
-            elif tablero[row][col] == 2:
-                color = celda_rojo
-                puntaje1 += 1
-            elif tablero[row][col] == 3:
-                color = celda_azul
-                puntaje2 += 1
+            puntaje1 += valor == 2
+            puntaje2 += valor == 3
 
-            pygame.draw.rect(screen, color, (x, y, celdas, celdas))
+            pygame.draw.rect(
+                screen,
+                colores_celdas[valor],
+                (x, y, celdas, celdas)
+            )
+            pygame.draw.rect(
+                screen,
+                grid,
+                (x, y, celdas, celdas),
+                1
+            )
 
     pygame.draw.rect(
-        screen, grid,
-        (origen_x, origen_y, columnas * celdas, filas * celdas),
+        screen,
+        grid,
+        (
+            origen_x,
+            origen_y,
+            columnas * celdas,
+            filas * celdas
+        ),
         3
     )
 
-    # MARCADORES
-    texto = fuente.render(f"Rojo: {puntaje1}", True, grid)
+    texto = fuente_score.render(
+        f"{nombre_jugador1}: {puntaje1}",
+        True,
+        rojo
+    )
     screen.blit(texto, (20, 20))
-    texto = fuente.render(f"Azul: {puntaje2}", True, grid)
+
+    texto = fuente_score.render(
+        f"{nombre_jugador2}: {puntaje2}",
+        True,
+        azul
+    )
     screen.blit(texto, (400, 20))
 
-    # OBSTACULOS
+    # Obstaculos.
     for obstaculo in obstaculos:
-        puntos_pantalla = []
-        for x, y in obstaculo:
-            puntos_pantalla.append((x + origen_x, y + origen_y))
-        pygame.draw.polygon(screen, color_obstaculo, puntos_pantalla)
+        puntos = [
+            (x + origen_x, y + origen_y)
+            for x, y in obstaculo
+        ]
+        pygame.draw.polygon(
+            screen, color_obstaculo, puntos
+        )
 
-    # JUGADORES Y DIRECCIONES
+    # Jugadores.
     pygame.draw.circle(
-        screen, rojo,
-        (jugador1_x + origen_x, jugador1_y + origen_y), radio
-    )
-    pygame.draw.circle(
-        screen, azul,
-        (jugador2_x + origen_x, jugador2_y + origen_y), radio
-    )
-
-    punta1_x = jugador1_x + math.cos(math.radians(jugador1_angulo)) * 30
-    punta1_y = jugador1_y + math.sin(math.radians(jugador1_angulo)) * 30
-    pygame.draw.line(
-        screen, (255, 255, 255),
+        screen,
+        rojo,
         (jugador1_x + origen_x, jugador1_y + origen_y),
-        (punta1_x + origen_x, punta1_y + origen_y), 4
+        radio
     )
-
-    punta2_x = jugador2_x + math.cos(math.radians(jugador2_angulo)) * 30
-    punta2_y = jugador2_y + math.sin(math.radians(jugador2_angulo)) * 30
-    pygame.draw.line(
-        screen, (255, 255, 255),
+    pygame.draw.circle(
+        screen,
+        azul,
         (jugador2_x + origen_x, jugador2_y + origen_y),
-        (punta2_x + origen_x, punta2_y + origen_y), 4
+        radio
     )
 
-    # TIEMPO RESTANTE
+    # Direcciones.
+    punta1_x = (
+            jugador1_x
+            + math.cos(math.radians(jugador1_angulo)) * 30
+    )
+    punta1_y = (
+            jugador1_y
+            + math.sin(math.radians(jugador1_angulo)) * 30
+    )
+    punta2_x = (
+            jugador2_x
+            + math.cos(math.radians(jugador2_angulo)) * 30
+    )
+    punta2_y = (
+            jugador2_y
+            + math.sin(math.radians(jugador2_angulo)) * 30
+    )
+
+    pygame.draw.line(
+        screen,
+        (255, 255, 255),
+        (jugador1_x + origen_x, jugador1_y + origen_y),
+        (punta1_x + origen_x, punta1_y + origen_y),
+        4
+    )
+    pygame.draw.line(
+        screen,
+        (255, 255, 255),
+        (jugador2_x + origen_x, jugador2_y + origen_y),
+        (punta2_x + origen_x, punta2_y + origen_y),
+        4
+    )
+
+    # Cuenta regresiva.
+    if cuenta_regresiva > 0:
+        texto_cuenta = fuenteG.render(
+            str(math.ceil(cuenta_regresiva)),
+            True,
+            (255, 255, 255)
+        )
+        screen.blit(
+            texto_cuenta,
+            texto_cuenta.get_rect(
+                center=screen.get_rect().center
+            )
+        )
+
+    # Tiempo restante.
     texto_tiempo = fuente.render(
-        f"Tiempo: {math.ceil(tiempo_restante)}", True, grid
+        f"Tiempo: {math.ceil(tiempo_restante)}",
+        True,
+        (220, 230, 240)
     )
-    screen.blit(texto_tiempo, (540, 20))
+    screen.blit(texto_tiempo, (800, 20))
 
-    # PANTALLA FINAL: ganador y botones
+    # ===== RESULTADO FINAL =====
     if terminado:
+        dibujar_fondo_menu("final")
+
         if puntaje1 > puntaje2:
-            texto_ganador = fuenteG.render(
-                "Ganador: Rojo", True, (255, 255, 255)
+            mensaje_ganador = (
+                f"Ganador: {nombre_jugador1}"
             )
+
         elif puntaje2 > puntaje1:
-            texto_ganador = fuenteG.render(
-                "Ganador: Azul", True, (255, 255, 255)
+            mensaje_ganador = (
+                f"Ganador: {nombre_jugador2}"
             )
+
         else:
-            texto_ganador = fuenteG.render(
-                "Empate", True, (255, 255, 255)
+            mensaje_ganador = "Empate"
+
+        texto_ganador = fuente_ganador.render(
+            mensaje_ganador,
+            True,
+            (255, 255, 255)
+        )
+
+        # Ajustar solamente si un nombre largo no cabe.
+        if texto_ganador.get_width() > 960:
+            escala_texto = (
+                    960 / texto_ganador.get_width()
             )
 
-        rect_texto = texto_ganador.get_rect(center=(520, 440))
-        screen.blit(texto_ganador, rect_texto)
+            texto_ganador = pygame.transform.smoothscale(
+                texto_ganador,
+                (
+                    960,
+                    max(
+                        1,
+                        round(
+                            texto_ganador.get_height()
+                            * escala_texto
+                        )
+                    )
+                )
+            )
 
-        # Boton PLAY AGAIN
-        pygame.draw.rect(
-            screen, (40, 30, 100), boton_reiniciar, border_radius=15
-        )
-        texto_boton = fuente.render("PLAY AGAIN", True, (255, 255, 255))
         screen.blit(
-            texto_boton,
-            texto_boton.get_rect(center=boton_reiniciar.center)
+            texto_ganador,
+            texto_ganador.get_rect(center=(520, 320))
         )
 
-        # Boton SCORE
-        pygame.draw.rect(
-            screen, (40, 30, 100), boton_score, border_radius=15
+        dibujar_boton(
+            boton_reiniciar,
+            "JUGAR DE NUEVO"
         )
-        texto_score = fuente.render("SCORE", True, (255, 255, 255))
-        screen.blit(
-            texto_score,
-            texto_score.get_rect(center=boton_score.center)
-        )
-        if mostrando_score:
-            dibujar_score()
+        dibujar_boton(boton_score, "SCORE")
+        dibujar_boton(boton_volver, "VOLVER")
 
     pygame.display.update()

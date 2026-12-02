@@ -67,6 +67,7 @@ boton_mapa4 = pygame.Rect(370, 600, 300, 70)
 boton_reiniciar = pygame.Rect(370, 540, 300, 70)
 boton_score = pygame.Rect(370, 630, 300, 70)
 boton_volver = pygame.Rect(800, 780, 200, 70)
+boton_jugadores = pygame.Rect(750, 710, 220, 120)
 
 datos_score = []
 error_score = ""
@@ -76,7 +77,28 @@ carril_score = pygame.Rect(925, 330, 12, 330)
 arrastrando_score = False
 desfase_score = 0
 
+# ===== SKINS DE LOS JUGADORES =====
+ruta_skins = carpeta_proyecto / "assets" / "fondos"
 
+skin_rojo = pygame.image.load(
+    str(ruta_skins / "rojo.png")
+).convert_alpha()
+
+skin_azul = pygame.image.load(
+    str(ruta_skins / "azul.png")
+).convert_alpha()
+
+tamano_skin = radio * 2
+
+skin_rojo = pygame.transform.scale(
+    skin_rojo,
+    (tamano_skin, tamano_skin)
+)
+
+skin_azul = pygame.transform.scale(
+    skin_azul,
+    (tamano_skin, tamano_skin)
+)
 # ===== FONDOS =====
 def cargar_fondo(nombre_archivo):
     ruta = carpeta_proyecto / "assets" / "fondos" / nombre_archivo
@@ -105,11 +127,11 @@ def cargar_fondo(nombre_archivo):
 
 
 fondos = {
-    "inicio": cargar_fondo("menu_principal.png"),
-    "nombres": cargar_fondo("nombres_de_jugadores.png"),
-    "mapas": cargar_fondo("seleccion_de_mapas.png"),
-    "score": cargar_fondo("ranking.png"),
-    "final": cargar_fondo("final_de_partida.png")
+    "inicio": cargar_fondo("menu_principal_pixel.png"),
+    "nombres": cargar_fondo("nombres_de_jugadores_pixel.png"),
+    "mapas": cargar_fondo("seleccion_de_mapas_pixel.png"),
+    "score": cargar_fondo("ranking_pixel.png"),
+    "final": cargar_fondo("final_de_partida_pixel.png")
 }
 
 capa_oscura = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
@@ -152,10 +174,23 @@ def dibujar_boton(rectangulo, texto):
 
     imagen_texto = fuente.render(texto, True, (240, 255, 235))
 
-    screen.blit(
-        imagen_texto,
-        imagen_texto.get_rect(center=rectangulo.center)
-    )
+    lineas = texto.split("\n")
+    altura_linea = fuente.get_linesize()
+
+    altura_total = len(lineas) * altura_linea
+    y = rectangulo.centery - altura_total / 2
+
+    for linea in lineas:
+        imagen_texto = fuente.render(linea, True, (240, 255, 235))
+
+        rect_texto = imagen_texto.get_rect(
+            centerx=rectangulo.centerx,
+            y=round(y)
+        )
+
+        screen.blit(imagen_texto, rect_texto)
+
+        y += altura_linea
 
 
 # ===== CARGAR MAPAS JSON =====
@@ -745,6 +780,17 @@ while True:
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1:
                     if boton_jugar.collidepoint(event.pos):
+                        clock.tick()
+                        en_menu = False
+                        elegir_mapa = True
+
+                    elif boton_score_menu.collidepoint(event.pos):
+                        datos_score, error_score = abrir_score()
+                        scroll_score = 0
+                        arrastrando_score = False
+                        mostrando_score = True
+
+                    elif boton_jugadores.collidepoint(event.pos):
                         nombre_jugador1 = pedir_nombre(
                             "Nombre del jugador rojo",
                             rojo
@@ -756,15 +802,6 @@ while True:
                             nombre_jugador1
                         )
 
-                        clock.tick()
-                        en_menu = False
-                        elegir_mapa = True
-
-                    elif boton_score_menu.collidepoint(event.pos):
-                        datos_score, error_score = abrir_score()
-                        scroll_score = 0
-                        arrastrando_score = False
-                        mostrando_score = True
 
             continue
 
@@ -861,6 +898,7 @@ while True:
 
         dibujar_boton(boton_jugar, "JUGAR")
         dibujar_boton(boton_score_menu, "SCORE")
+        dibujar_boton(boton_jugadores, "CAMBIAR\nJUGADORES")
 
         pygame.display.update()
         continue
@@ -1074,17 +1112,36 @@ while True:
         )
 
     # Jugadores.
-    pygame.draw.circle(
-        screen,
-        rojo,
-        (jugador1_x + origen_x, jugador1_y + origen_y),
-        radio
+    # Girar las skins segun la direccion del jugador.
+    imagen_rojo = pygame.transform.rotate(
+        skin_rojo,
+        -jugador1_angulo -90
     )
-    pygame.draw.circle(
-        screen,
-        azul,
-        (jugador2_x + origen_x, jugador2_y + origen_y),
-        radio
+
+    imagen_azul = pygame.transform.rotate(
+        skin_azul,
+        -jugador2_angulo-90
+    )
+
+    # Dibujar cada skin centrada en su jugador.
+    screen.blit(
+        imagen_rojo,
+        imagen_rojo.get_rect(
+            center=(
+                jugador1_x + origen_x,
+                jugador1_y + origen_y
+            )
+        )
+    )
+
+    screen.blit(
+        imagen_azul,
+        imagen_azul.get_rect(
+            center=(
+                jugador2_x + origen_x,
+                jugador2_y + origen_y
+            )
+        )
     )
 
     # Direcciones.

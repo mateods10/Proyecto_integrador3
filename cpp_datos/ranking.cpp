@@ -542,6 +542,5 @@ void leerArchivo() {
         // Eliminamos el nodo anterior.
         delete borrar;
     }
-
-    // fin-
+    
 }

@@ -18,11 +18,37 @@ pygame.display.set_caption("Battle Color 1V1")
 screen = pygame.display.set_mode((1040, 880))
 clock = pygame.time.Clock()
 
-fuente = pygame.font.SysFont("Arial", 32)
-fuenteG = pygame.font.SysFont("Arial", 100)
-fuente_titulo = pygame.font.SysFont("Arial", 64, bold=True)
-fuente_ganador = pygame.font.SysFont("Arial", 64, bold=True)
-fuente_score = pygame.font.SysFont("Arial", 26)
+# ===== TIPOGRAFIA PIXEL ART =====
+ruta_fuente_pixel = (
+        Path(__file__).resolve().parent.parent
+        / "assets"
+        / "fuentes"
+        / "pixel.ttf"
+)
+
+fuente = pygame.font.Font(
+    str(ruta_fuente_pixel), 32
+)
+
+fuenteG = pygame.font.Font(
+    str(ruta_fuente_pixel), 100
+)
+
+fuente_titulo = pygame.font.Font(
+    str(ruta_fuente_pixel), 64
+)
+
+fuente_ganador = pygame.font.Font(
+    str(ruta_fuente_pixel), 64
+)
+
+fuente_score = pygame.font.Font(
+    str(ruta_fuente_pixel), 26
+)
+
+fuente_objetivo = pygame.font.Font(
+    str(ruta_fuente_pixel), 26
+)
 
 
 # ===== CONFIGURACION GENERAL =====
@@ -1080,7 +1106,7 @@ while True:
                         velocidad_giro1 = 300
                         velocidad_giro2 = 300
                         tiempo_restante = duracion
-                        cuenta_regresiva = 3
+                        cuenta_regresiva = 5
 
                         terminado = False
                         elegir_mapa = False
@@ -1373,19 +1399,91 @@ while True:
         jugador2_angulo
     )
 
-    # ===== CUENTA REGRESIVA =====
+    # ===== CUENTA REGRESIVA Y CONTROLES =====
     if cuenta_regresiva > 0:
+        # Panel para facilitar la lectura.
+        pygame.draw.rect(
+            screen,
+            (15, 22, 32),
+            (180, 210, 680, 500),
+            border_radius=20
+        )
+
+        pygame.draw.rect(
+            screen,
+            (180, 255, 130),
+            (180, 210, 680, 500),
+            width=2,
+            border_radius=20
+        )
+
+        titulo_cuenta = fuente.render(
+            "LA PARTIDA COMIENZA EN",
+            True,
+            (240, 255, 235)
+        )
+        screen.blit(
+            titulo_cuenta,
+            titulo_cuenta.get_rect(center=(520, 265))
+        )
+
         texto_cuenta = fuenteG.render(
             str(math.ceil(cuenta_regresiva)),
             True,
-            (255, 255, 255)
+            (180, 255, 130)
         )
-
         screen.blit(
             texto_cuenta,
-            texto_cuenta.get_rect(
-                center=screen.get_rect().center
-            )
+            texto_cuenta.get_rect(center=(520, 370))
+        )
+
+        control_rojo = fuente.render(
+            f"{nombre_jugador1} — ESPACIO",
+            True,
+            rojo
+        )
+        screen.blit(
+            control_rojo,
+            control_rojo.get_rect(center=(520, 470))
+        )
+
+        control_azul = fuente.render(
+            f"{nombre_jugador2} — ENTER",
+            True,
+            azul
+        )
+        screen.blit(
+            control_azul,
+            control_azul.get_rect(center=(520, 525))
+        )
+
+        ayuda_avanzar = fuente_score.render(
+            "Manten tu tecla para avanzar.",
+            True,
+            (230, 235, 240)
+        )
+        objetivo = fuente_score.render(
+            "Quien tenga mas cuadros pintados gana!!!",
+            True,
+            (230, 235, 240)
+        )
+        screen.blit(
+            ayuda_avanzar,
+            ayuda_avanzar.get_rect(center=(520, 605))
+        )
+
+        ayuda_girar = fuente_score.render(
+            "Suelta la tecla para girar.",
+            True,
+            (230, 235, 240)
+        )
+        screen.blit(
+            ayuda_girar,
+            ayuda_girar.get_rect(center=(520, 645))
+        )
+        screen.blit(
+            objetivo,
+            objetivo.get_rect(center=(520, 685))
         )
 
     # ===== TIEMPO RESTANTE =====

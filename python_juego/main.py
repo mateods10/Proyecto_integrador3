@@ -42,11 +42,11 @@ fuente_ganador = pygame.font.Font(
 )
 
 fuente_score = pygame.font.Font(
-    str(ruta_fuente_pixel), 26
+    str(ruta_fuente_pixel), 50
 )
 
 fuente_objetivo = pygame.font.Font(
-    str(ruta_fuente_pixel), 26
+    str(ruta_fuente_pixel), 28
 )
 
 
@@ -73,7 +73,7 @@ velocidad = 400
 velocidad_giro1 = 300
 velocidad_giro2 = 300
 
-duracion = 20
+duracion = 45
 tiempo_restante = duracion
 cuenta_regresiva = 0
 
@@ -1427,14 +1427,14 @@ while True:
         True,
         rojo
     )
-    screen.blit(texto, (20, 20))
+    screen.blit(texto, (40, 30))
 
     texto = fuente_score.render(
         f"{nombre_jugador2}: {puntaje2}",
         True,
         azul
     )
-    screen.blit(texto, (400, 20))
+    screen.blit(texto, (820, 30))
 
     # Las colisiones siguen activas aunque no se dibujen.
     if hitboxes or imagen_arena is None:
@@ -1533,12 +1533,12 @@ while True:
             control_azul.get_rect(center=(520, 525))
         )
 
-        ayuda_avanzar = fuente_score.render(
+        ayuda_avanzar = fuente_objetivo.render(
             "Manten tu tecla para avanzar.",
             True,
             (230, 235, 240)
         )
-        objetivo = fuente_score.render(
+        objetivo = fuente_objetivo.render(
             "Quien tenga mas cuadros pintados gana!!!",
             True,
             (230, 235, 240)
@@ -1548,7 +1548,7 @@ while True:
             ayuda_avanzar.get_rect(center=(520, 605))
         )
 
-        ayuda_girar = fuente_score.render(
+        ayuda_girar = fuente_objetivo.render(
             "Suelta la tecla para girar.",
             True,
             (230, 235, 240)
@@ -1563,12 +1563,12 @@ while True:
         )
 
     # ===== TIEMPO RESTANTE =====
-    texto_tiempo = fuente.render(
+    texto_tiempo = fuente_score.render(
         f"Tiempo: {math.ceil(tiempo_restante)}",
         True,
         (220, 230, 240)
     )
-    screen.blit(texto_tiempo, (800, 20))
+    screen.blit(texto_tiempo, (380, 30))
 
     # ===== RESULTADO FINAL =====
     if terminado:

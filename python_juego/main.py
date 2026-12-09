@@ -7,7 +7,6 @@ import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
-
 from PIL import Image, ImageSequence
 import pygame
 
@@ -92,16 +91,34 @@ mostrar_grid = False
 boton_jugar = pygame.Rect(370, 405, 300, 70)
 boton_score_menu = pygame.Rect(370, 500, 300, 70)
 
-boton_mapa1 = pygame.Rect(370, 300, 300, 70)
-boton_mapa2 = pygame.Rect(370, 400, 300, 70)
-boton_mapa3 = pygame.Rect(370, 500, 300, 70)
-boton_mapa4 = pygame.Rect(370, 600, 300, 70)
+boton_mapa1 = pygame.Rect(175, 155, 300, 260)
+boton_mapa2 = pygame.Rect(525, 155, 300, 260)
+boton_mapa3 = pygame.Rect(175, 450, 300, 260)
+boton_mapa4 = pygame.Rect(525, 450, 300, 260)
 
 boton_reiniciar = pygame.Rect(370, 540, 300, 70)
 boton_score = pygame.Rect(370, 630, 300, 70)
 boton_volver = pygame.Rect(800, 780, 200, 70)
 boton_jugadores = pygame.Rect(750, 710, 220, 120)
 
+# ===== VISTAS PREVIAS DE LOS MAPAS =====
+def cargar_vista_previa(nombre_mapa):
+    ruta_json = carpeta_proyecto / "mapas" / nombre_mapa
+
+    with ruta_json.open("r", encoding="utf-8") as archivo:
+        datos = json.load(archivo)
+
+    ruta_imagen = carpeta_proyecto / datos["sprites"]["fondo"]
+
+    imagen = pygame.image.load(str(ruta_imagen)).convert()
+
+    return imagen
+
+
+imagen_mapa1 = cargar_vista_previa("mapa1.json")
+imagen_mapa2 = cargar_vista_previa("mapa2.json")
+imagen_mapa3 = cargar_vista_previa("mapa3.json")
+imagen_mapa4 = cargar_vista_previa("mapa4.json")
 
 # ===== DATOS Y BARRA DE SCORE =====
 datos_score = []
@@ -382,6 +399,65 @@ def dibujar_boton(rectangulo, texto):
 
         screen.blit(imagen_texto, rect_texto)
         y += altura_linea
+
+def dibujar_boton_mapas (rectangulo, texto, imagen):
+    encima = rectangulo.collidepoint(
+        pygame.mouse.get_pos()
+    )
+
+    if encima:
+        color_fondo = (35, 65, 45)
+        color_borde = (180, 255, 130)
+    else:
+        color_fondo = (20, 30, 40)
+        color_borde = (100, 190, 80)
+
+    pygame.draw.rect(
+        screen,
+        (8, 12, 18),
+        rectangulo.move(0, 5),
+        border_radius=15
+    )
+
+    pygame.draw.rect(
+        screen,
+        color_fondo,
+        rectangulo,
+        border_radius=15
+    )
+
+    pygame.draw.rect(
+        screen,
+        color_borde,
+        rectangulo,
+        width=2,
+        border_radius=15
+    )
+
+    imagen_texto = fuente.render(
+        texto,
+    True,
+(240, 255, 235)
+    )
+
+    rect_texto = imagen_texto.get_rect(
+        centerx=rectangulo.centerx,
+        top=rectangulo.top + 10
+    )
+
+    screen.blit(imagen_texto, rect_texto)
+
+    imagen_pequena = pygame.transform.scale(
+        imagen,
+        (240, 180)
+    )
+
+    rect_imagen = imagen_pequena.get_rect(
+        centerx=rectangulo.centerx,
+        top=rectangulo.top + 55
+    )
+
+    screen.blit(imagen_pequena, rect_imagen)
 
 
 # ===== DIBUJAR JUGADORES =====
@@ -1162,10 +1238,10 @@ while True:
     if elegir_mapa:
         dibujar_fondo_menu("mapas")
 
-        dibujar_boton(boton_mapa1, "MAPA 1")
-        dibujar_boton(boton_mapa2, "MAPA 2")
-        dibujar_boton(boton_mapa3, "MAPA 3")
-        dibujar_boton(boton_mapa4, "MAPA 4")
+        dibujar_boton_mapas(boton_mapa1, "MAPA 1", imagen_mapa1)
+        dibujar_boton_mapas(boton_mapa2, "MAPA 2", imagen_mapa2)
+        dibujar_boton_mapas(boton_mapa3, "MAPA 3", imagen_mapa3)
+        dibujar_boton_mapas(boton_mapa4, "MAPA 4", imagen_mapa4)
 
         pygame.display.update()
         continue

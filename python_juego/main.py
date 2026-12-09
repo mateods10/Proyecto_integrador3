@@ -157,6 +157,7 @@ sprites_celdas[3].set_alpha(200)
 
 
 
+
 # ===== SKINS =====
 def cargar_skin(nombre):
     ruta = carpeta_proyecto / "assets" / "fondos" / nombre

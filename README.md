@@ -1,264 +1,228 @@
-## 📄 Licencia
-
-Este proyecto está bajo la Licencia MIT. Consulta los términos a continuación:
-
-MIT License
-
-Copyright (c) 2026 dmvall3, teyo15, raul
-
-# Color Battle — Proyecto Integrador de Programación
+# BATTLE COLOR 1V1
 
 ## Descripción del proyecto
 
-Color Battle es un juego para dos jugadores desarrollado en Python con Pygame e integrado con un módulo de procesamiento de datos en C++.
+BATTLE COLOR 1V1 es un videojuego local para dos jugadores que compiten simultáneamente por pintar la mayor cantidad de casillas antes de que termine el tiempo.
 
-Los jugadores, identificados con los colores Rojo y Azul, compiten por pintar las casillas habilitadas del tablero durante un tiempo determinado. Al finalizar cada partida, Python guarda los resultados en un archivo CSV y ejecuta el programa de C++, que procesa el historial y muestra un ranking acumulado.
+El proyecto integra **Python y Pygame** para la interfaz y las mecánicas del juego, y **C++** para validar el historial, acumular estadísticas y ordenar el ranking. Los resultados se conservan en un archivo CSV para mantener las puntuaciones después de cerrar el programa.
 
-El proyecto aplica conceptos de programación modular, matrices, movimiento mediante vectores, manejo de archivos, listas enlazadas, punteros y algoritmos de ordenamiento.
+Proyecto académico de la **Universidad Internacional del Ecuador (UIDE)**, carrera de **Ingeniería en Inteligencia Artificial**.
 
-## Integrantes
+## Integrantes — Equipo 3
 
-**Equipo 3**
+- Matias Valle.
+- Mateo Sanchez.
+- Raul Granada.
 
-- Matías Valle
-- Raúl Granada
-- Mateo Sánchez
+## Características
 
-## Funcionamiento del juego
+- Partidas simultáneas de dos jugadores en una misma computadora.
+- Tablero de **12 filas por 16 columnas** y partidas de **45 segundos**.
+- Cuatro mapas seleccionables, definidos en archivos JSON, con vistas previas y obstáculos.
+- Nombres personalizados mediante el botón **CAMBIAR JUGADORES**.
+- Cuenta regresiva de **5 a 1**, con los nombres y controles de los participantes.
+- Colisiones entre jugadores y con los obstáculos de la arena.
+- Skins para los jugadores, fondos de pantalla y menú animado con GIF cuando el recurso está disponible.
+- Pantalla de resultado con ganador o empate.
+- Opción de volver a jugar conservando los nombres y seleccionando un mapa.
+- Historial persistente y pantalla **SCORE** con barra de desplazamiento y rueda del ratón.
 
-- El tablero se representa mediante una matriz de 12 filas y 16 columnas.
-- Cada jugador controla un personaje que gira cuando su tecla está libre y avanza cuando la mantiene presionada.
-- Los personajes pueden pintar las casillas habilitadas y cambiar la propiedad de las casillas del rival.
-- El juego contempla límites del tablero y colisiones entre jugadores y con obstáculos.
-- En la configuración actual, cada partida dura 30 segundos.
-- Al terminar, gana quien tenga más casillas pintadas. Si ambos tienen el mismo puntaje, se registra un empate.
-- El botón **PLAY AGAIN** permite iniciar otra partida conservando el historial anterior.
+## Controles y objetivo
 
-### Controles
+| Jugador | Mantener pulsada | Al soltar |
+| --- | --- | --- |
+| Rojo o nombre personalizado | **Espacio** para avanzar | Gira y cambia el sentido de giro |
+| Azul o nombre personalizado | **Enter** para avanzar | Gira y cambia el sentido de giro |
 
-| Jugador | Tecla para avanzar |
-|---|---|
-| Rojo | Barra espaciadora |
-| Azul | Enter |
+Los jugadores participan al mismo tiempo; no hay turnos. Gana quien tenga más casillas pintadas al terminar la partida. Si ambos tienen el mismo puntaje, se registra **EMPATE**.
+
+En la pantalla SCORE, la rueda del ratón o la barra permiten recorrer la clasificación. **ESC** y **VOLVER** permiten regresar a la pantalla anterior.
 
 ## Tecnologías utilizadas
 
-- **Python:** lógica del juego, registro de resultados e integración con C++.
-- **Pygame 2.6.1:** ventana, gráficos, eventos de teclado y temporización.
-- **C++20:** lectura del historial y generación del ranking.
-- **CSV:** intercambio de información entre los dos programas.
-- **CMake:** configuración y compilación del módulo de C++.
-- **CLion y MinGW:** entorno de desarrollo y compilación utilizado en Windows.
-- **Git y GitHub:** control de versiones y alojamiento del repositorio.
+| Tecnología | Uso |
+| --- | --- |
+| Python 3.13 | Lógica del juego e integración con C++ |
+| Pygame | Ventana, eventos, controles, dibujos y colisiones |
+| Pillow | Lectura de fotogramas y duraciones de GIF |
+| C++20 | Lectura, validación y procesamiento del historial |
+| CSV | Persistencia de las partidas |
+| JSON | Configuración de los mapas |
+| CMake, CLion y MinGW | Compilación del módulo de C++ |
+| Git y GitHub | Control de versiones y publicación del proyecto |
 
-## Arquitectura e integración
+## Requisitos
 
-El sistema está compuesto por dos programas que comparten el archivo `data/historial.csv`.
+La integración actual está configurada para **Windows**. Antes de comenzar, instala:
 
-### Módulo Python
+- **Python 3.13**, utilizado para ejecutar el juego.
+- **CLion**, con CMake y una herramienta de compilación configurados.
+- **MinGW con soporte para C++20**, utilizado para compilar el módulo de ranking.
 
-Se encarga de:
+Pygame y Pillow se instalan en el paso 2. Los demás módulos de Python utilizados pertenecen a su biblioteca estándar.
 
-- Gestionar la ventana y los eventos del juego.
-- Actualizar el movimiento de los jugadores.
-- Resolver colisiones.
-- Registrar la propiedad de las casillas.
-- Controlar el tiempo y calcular los puntajes.
-- Añadir una fila al CSV al terminar cada partida.
-- Ejecutar el programa compilado de C++ para consultar el ranking actualizado.
+## Compilación y ejecución
 
-### Módulo C++
+### 1. Descargar y abrir el proyecto
 
-Se encarga de:
+Descarga el repositorio completo o clónalo con Git. Si descargas un ZIP, extráelo antes de continuar.
 
-- Leer las partidas del CSV.
-- Comprobar campos vacíos, conversiones numéricas, rangos de puntaje y coherencia del ganador.
-- Omitir los registros que no superen esas validaciones.
-- Guardar las partidas válidas en una lista enlazada.
-- Construir otra lista enlazada con los resultados acumulados de cada jugador.
-- Ordenar a los jugadores mediante el algoritmo de inserción.
-- Mostrar el historial y el ranking en la terminal.
-- Liberar la memoria reservada para los nodos.
+La **raíz del proyecto** es la carpeta que contiene `CMakeLists.txt`, `python_juego`, `assets` y `mapas`. Abre una terminal de PowerShell en esa carpeta. Todos los comandos siguientes se ejecutan desde allí.
 
-## Estructura del proyecto
+Conserva los archivos de recursos y las rutas indicadas en los mapas JSON. El juego necesita las imágenes, celdas, tipografías y configuraciones incluidas en el proyecto.
 
-| Ruta | Contenido |
-|---|---|
-| `python_juego/main.py` | Juego en Pygame, guardado del CSV y llamada al ejecutable de C++. |
-| `cpp_datos/main.cpp` | Punto de entrada del programa de C++. |
-| `cpp_datos/ranking.cpp` | Lectura, validación, listas enlazadas, acumulación y ordenamiento. |
-| `cpp_datos/nodo.h` | Estructuras de partidas, jugadores y nodos. |
-| `data/historial.csv` | Historial compartido entre Python y C++. |
-| `CMakeLists.txt` | Configuración de compilación del módulo C++. |
-| `requirements.txt` | Dependencias externas de Python. |
-| `.gitignore` | Reglas para excluir archivos temporales y de compilación. |
-| `README.md` | Documentación del proyecto. |
-| `LICENSE` | Texto de la licencia del código del proyecto. |
+### 2. Instalar las dependencias de Python
 
-Los ejecutables y la carpeta `cmake-build-debug` se generan localmente y no se incluyen en el repositorio.
-
-## Formato del historial
-
-Cada fila representa una partida terminada y contiene siete campos:
-
-```csv
-id_partida,jugador1,puntaje1,jugador2,puntaje2,ganador,fecha
-1,Rojo,30,Azul,9,Rojo,2026-11-18
-```
-
-- `id_partida`: identificador de la partida.
-- `jugador1` y `jugador2`: identificadores de los jugadores.
-- `puntaje1` y `puntaje2`: cantidad de casillas pintadas por cada jugador.
-- `ganador`: identificador del vencedor o `EMPATE`.
-- `fecha`: fecha de finalización de la partida.
-
-Python añade los resultados sin borrar las partidas anteriores y calcula el siguiente identificador a partir del historial existente.
-
-## Criterios del ranking
-
-Cada jugador aparece una sola vez, con estos datos acumulados:
-
-- Partidas jugadas.
-- Victorias.
-- Puntos totales.
-
-El ranking se ordena siguiendo estos criterios:
-
-1. Mayor cantidad de victorias.
-2. Mayor cantidad de puntos acumulados, si hay empate en victorias.
-3. Orden por identificador del jugador, si los dos valores anteriores coinciden.
-
-En una partida empatada, ambos jugadores acumulan sus puntos y una partida jugada, pero ninguno suma una victoria.
-
-## Requisitos de ejecución
-
-El entorno utilizado durante el desarrollo fue Windows con:
-
-- Python 3.13.
-- Pygame 2.6.1.
-- Compilador de C++ compatible con C++20.
-- CMake 4.3 o superior, según la configuración del proyecto.
-- CLion con MinGW para compilar el programa de C++.
-
-## Instalación y ejecución
-
-Las instrucciones siguientes se ejecutan desde la carpeta principal del proyecto.
-
-### 1. Instalar las dependencias de Python
+Comprueba que Python 3.13 esté instalado:
 
 ```powershell
-py -m pip install -r requirements.txt
+py -3.13 --version
 ```
 
-### 2. Compilar el módulo de C++
+Instala las bibliotecas en esa misma versión de Python:
 
-1. Abrir la carpeta principal del proyecto en CLion.
-2. Cargar o recargar `CMakeLists.txt`.
-3. Seleccionar la configuración Debug.
-4. Compilar el objetivo `Proyecto_integrador`.
+```powershell
+py -3.13 -m pip install pygame Pillow
+```
 
-La integración de Python espera encontrar el ejecutable en:
+### 3. Configurar y compilar C++ en CLion
+
+1. Abre en CLion la raíz del proyecto y carga su archivo `CMakeLists.txt`.
+2. En **Settings > Build, Execution, Deployment > Toolchains**, selecciona o configura la herramienta **MinGW** y comprueba que el compilador y CMake estén detectados.
+3. En **Settings > Build, Execution, Deployment > CMake**, utiliza un perfil **Debug** cuya carpeta de compilación sea `cmake-build-debug`.
+4. Recarga la configuración de CMake y espera a que termine sin errores.
+5. Selecciona el objetivo **Proyecto_integrador** y compílalo con la acción **Build** de CLion.
+
+El resultado esperado es este archivo, dentro de la raíz del proyecto:
 
 ```text
 cmake-build-debug/Proyecto_integrador.exe
 ```
 
-Para ejecutar C++ directamente desde CLion, el directorio de trabajo debe ser la carpeta principal del proyecto, donde está la carpeta `data`.
-
-### 3. Revisar la ubicación de MinGW
-
-La función `ejecutar_ranking()` de Python utiliza la variable `carpeta_mingw` para localizar las DLL del compilador.
-
-Esta ruta debe ajustarse a la instalación de MinGW del equipo donde se ejecutará el proyecto. También debe revisarse la ruta del ejecutable si se utiliza una carpeta de compilación diferente.
-
-### 4. Iniciar el juego
+Para volver a compilar desde una terminal con CMake disponible, después de configurar el proyecto en CLion, también puedes utilizar:
 
 ```powershell
-py python_juego/main.py
+cmake --build cmake-build-debug --target Proyecto_integrador
 ```
 
-Al finalizar una partida:
+Este comando reutiliza la configuración de CMake ya generada. Si `cmake` no se reconoce en PowerShell, utiliza la acción Build de CLion.
 
-1. Se añade el resultado a `data/historial.csv`.
-2. Python ejecuta el módulo de C++.
-3. El historial y el ranking actualizado aparecen en la misma terminal desde la que se inició el juego.
+### 4. Revisar la conexión con el ejecutable
 
-El ranking se presenta en la terminal; el resultado de la partida se muestra también en la ventana del juego.
+En `python_juego/main.py`, busca la función `ejecutar_ranking()` y verifica:
 
-## Código fuente
+- **Ejecutable:** la ruta debe coincidir con `cmake-build-debug/Proyecto_integrador.exe`.
+- **carpeta_mingw:** debe apuntar a la carpeta `bin` de la instalación de MinGW de tu equipo, donde se encuentran el compilador y sus bibliotecas de ejecución. La ruta configurada en el código puede corresponder a otra versión de CLion.
 
-El código del juego se encuentra en `python_juego` y el módulo de procesamiento de resultados en `cpp_datos`.
+Si tu perfil de compilación genera el ejecutable en otro lugar, ajusta su ruta en `ejecutar_ranking()` antes de abrir SCORE.
 
-El repositorio permite consultar los archivos fuente y los cambios registrados durante el desarrollo mediante Git.
+### 5. Ejecutar el juego
 
-## Video explicativo
+Desde la raíz del proyecto:
 
-**Enlace:** https://drive.google.com/file/d/1ULVloo8ZfUTmkujW6ZYSCxwrXdnmRnOs/view?usp=sharing
+```powershell
+py -3.13 python_juego/main.py
+```
 
-El video debe mostrar el funcionamiento del juego, el registro de una partida en el CSV y la generación del ranking mediante C++.
+Debe aparecer el menú principal de BATTLE COLOR 1V1. Python abre la interfaz; el ejecutable de C++ se utiliza cuando se consulta SCORE.
 
-## Declaración de autoría
+### 6. Comenzar una partida y comprobar el ranking
 
-El presente proyecto fue desarrollado por los integrantes del Equipo 3 como parte de sus actividades académicas.
+1. Usa **CAMBIAR JUGADORES** para escribir los nombres. Si no los cambias, se utilizan Rojo y Azul.
+2. Pulsa **JUGAR** y selecciona una arena.
+3. Lee los controles durante la cuenta regresiva.
+4. Termina una partida para que se agregue su resultado a `data/historial.csv`.
+5. Abre **SCORE** y comprueba que se muestren las estadísticas de los jugadores.
 
-Se reconocen las bibliotecas, herramientas y apoyos externos utilizados durante su elaboración. El equipo asume la responsabilidad de revisar, comprender y validar el código y la documentación presentados.
+El historial se crea al guardar resultados si todavía no existe. Para conservar las puntuaciones entre sesiones, mantén el archivo `data/historial.csv`.
 
-## Uso de inteligencia artificial
+### Solución de problemas frecuentes
 
-Durante el desarrollo se utilizó **ChatGPT, de OpenAI**, como herramienta de apoyo para:
+| Problema | Qué revisar |
+| --- | --- |
+| No se encuentra `Proyecto_integrador.exe` | Compila el objetivo de C++ y comprueba la carpeta y el nombre del ejecutable. |
+| C++ no se puede ejecutar o faltan DLL de MinGW | Revisa `carpeta_mingw` y utiliza la instalación de MinGW con la que compilaste. |
+| `ModuleNotFoundError` para Pygame o PIL | Instala las dependencias con `py -3.13 -m pip install pygame Pillow` y ejecuta con `py -3.13`. |
+| No se encuentra una imagen, fuente o mapa | Comprueba que descargaste el repositorio completo y que las rutas coincidan con las usadas en el código y los JSON. |
+| `PermissionError` al guardar el CSV | Cierra el historial si está abierto en Excel u otra aplicación y comprueba los permisos de escritura de la carpeta. |
 
-- Explicar conceptos de C++, estructuras, punteros y listas enlazadas.
-- Guiar la construcción del módulo de historial y ranking.
-- Generar y adaptar fragmentos de código en Python y C++.
-- Apoyar la implementación del ordenamiento por inserción.
-- Identificar y corregir errores de compilación e integración.
-- Ajustar las rutas del CSV y del ejecutable.
-- Orientar la configuración de CMake y la ejecución con las DLL de MinGW.
-- Apoyar la organización del repositorio y la elaboración de documentación.
+## Integración entre Python y C++
 
-La asistencia de inteligencia artificial forma parte del proceso documentado de desarrollo. Su uso no sustituye la responsabilidad académica del equipo sobre el contenido entregado.
+1. Python guarda el resultado en `data/historial.csv` sin borrar las partidas anteriores.
+2. Al abrir SCORE, Python ejecuta el programa de C++ mediante `subprocess.run`, utilizando la raíz del proyecto como directorio de trabajo.
+3. C++ lee y valida las partidas, construye las listas enlazadas, acumula los resultados por jugador y ordena la clasificación.
+4. Python interpreta la salida estándar y muestra el ranking dentro del juego.
 
-**Herramienta:** [ChatGPT — OpenAI](https://chatgpt.com/).
+Cada consulta reconstruye las listas a partir del CSV. La persistencia depende del archivo; los nodos de C++ se liberan al finalizar el procesamiento.
+
+## Historial y ranking
+
+El CSV utiliza el siguiente encabezado:
+
+```csv
+id_partida,jugador1,puntaje1,jugador2,puntaje2,ganador,fecha
+```
+
+Ejemplo de una partida:
+
+```csv
+1,Mateo,35,Jose,28,Mateo,2026-12-09
+```
+
+Para cada nombre, el ranking acumula **partidas jugadas, victorias y puntos totales**. Las partidas empatadas suman puntos y partidas, pero no victorias.
+
+El orden de clasificación es:
+
+1. Mayor cantidad de puntos totales.
+2. Mayor cantidad de victorias.
+3. Nombre en orden ascendente.
+
+La coincidencia de nombres en C++ distingue mayúsculas: `Mateo` y `mateo` se consideran jugadores diferentes. Para continuar acumulando en el mismo registro, utiliza el mismo nombre.
+
+El lector omite filas con campos vacíos, datos numéricos inválidos, identificadores no positivos, puntajes fuera del rango permitido, una suma de puntajes superior a 192 o un ganador que no coincide con el resultado.
+
+## Código fuente y recursos
+
+| Archivo o carpeta | Contenido |
+| --- | --- |
+| `python_juego/main.py` | Interfaz, estados, controles, mapas y comunicación con C++ |
+| `main.cpp` | Punto de entrada del módulo de C++ |
+| `ranking.cpp` | Validación, acumulación, ordenamiento y liberación de nodos |
+| `nodo.h` | Estructuras `Partida`, `Jugador` y sus nodos |
+| `mapas/` | Archivos JSON con tableros, obstáculos y posiciones iniciales |
+| `assets/` | Fondos, animaciones, skins, celdas y tipografías |
+| `data/historial.csv` | Resultados persistentes de las partidas |
+
+## Estructuras de datos
+
+Se utilizan dos **listas simplemente enlazadas**: una para las partidas válidas y otra para los jugadores. El historial se amplía mediante un puntero al último nodo. Los jugadores se buscan por nombre y se actualizan o se agregan al comienzo de su lista.
+
+El ranking se ordena mediante **inserción sobre la lista enlazada**, reutilizando los mismos nodos. La memoria dinámica se reserva con `new` y se libera mediante recorridos con `delete`.
+
+
+## Declaración de autoría y uso de inteligencia artificial
+
+El proyecto fue desarrollado como parte de las actividades académicas del equipo. Se reconocen las contribuciones de sus integrantes y los recursos externos utilizados.
+
+Se utilizó **ChatGPT de OpenAI** como apoyo para explicar conceptos, revisar y depurar código, proponer implementaciones, preparar documentación y elaborar pruebas y análisis técnicos. También se utilizaron herramientas de inteligencia artificial como apoyo en la preparación de recursos visuales.
+
+Los integrantes son responsables de revisar, comprender y validar el código, los resultados y el contenido presentado.
 
 ## Créditos y referencias
 
-### Python y biblioteca estándar
+- [Documentación de Python](https://docs.python.org/3.13/).
+- [Manual de CMake](https://cmake.org/cmake/help/latest/manual/cmake.1.html): compilación desde la terminal.
+- [Tutorial de CMake en CLion](https://www.jetbrains.com/help/clion/quick-cmake-tutorial.html): configuración y compilación del proyecto.
+- [Pygame](https://www.pygame.org/docs/): biblioteca para el desarrollo del videojuego.
+- [Pillow](https://pillow.readthedocs.io/): procesamiento de imágenes y fotogramas de GIF.
+- [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans): tipografía de The Pixelify Sans Project Authors, distribuida bajo la [SIL Open Font License 1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/pixelifysans/OFL.txt).
 
-Se utilizan módulos de la biblioteca estándar de Python, entre ellos `csv`, `math`, `datetime`, `pathlib`, `subprocess`, `sys` y `os`.
-
-- Responsable: Python Software Foundation y colaboradores.
-- Documentación: https://docs.python.org/3/
-- Información de licencias: https://docs.python.org/3/license.html
-
-### Pygame
-
-Se utiliza Pygame para gestionar la ventana, los gráficos, las entradas del teclado y el tiempo del juego.
-
-- Autores: comunidad y colaboradores de Pygame.
-- Versión utilizada: 2.6.1.
-- Licencia: GNU LGPL 2.1.
-- Documentación: https://www.pygame.org/docs/
-- Código fuente y licencia: https://github.com/pygame/pygame
-
-### Herramientas de desarrollo
-
-- CMake: https://cmake.org/
-- CLion, de JetBrains: https://www.jetbrains.com/clion/
-- Git: https://git-scm.com/
-- GitHub: https://github.com/
-
-### Recursos visuales
-
-En la versión descrita, el tablero, los jugadores, los obstáculos y los botones se representan mediante figuras geométricas dibujadas con Pygame. No se incorporan archivos externos de imágenes o audio.
-
-Cualquier recurso o fragmento de terceros añadido posteriormente deberá registrarse en esta sección con su autor, procedencia y licencia.
+Los fondos, skins y animaciones fueron integrados por el equipo. Antes de publicar, deben incorporarse aquí los autores, enlaces y licencias de cualquier recurso visual de terceros que se haya utilizado, conservando los avisos de licencia correspondientes.
 
 ## Licencia
 
-El código propio del proyecto se distribuye bajo la **licencia MIT**. Su texto completo debe incluirse en el archivo `LICENSE` de la carpeta principal.
-
-Las bibliotecas y herramientas de terceros conservan sus respectivas licencias. La licencia MIT del proyecto no reemplaza las licencias de sus dependencias.
+El código fuente del proyecto se distribuye bajo la **licencia MIT** y debe acompañarse de su texto en un archivo `LICENSE`. Las bibliotecas, tipografías y otros recursos externos conservan sus respectivas licencias.
 
 ## Finalidad académica
 
-Proyecto elaborado con fines educativos para aplicar conocimientos de programación, estructuras de datos e integración entre lenguajes como parte de la formación universitaria.
+Proyecto elaborado con fines educativos para aplicar programación modular, integración entre lenguajes, persistencia de datos, estructuras dinámicas y diseño de interfaces.

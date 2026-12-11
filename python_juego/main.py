@@ -1001,7 +1001,7 @@ def pedir_nombre(titulo, color, otro_nombre=""):
         )
         screen.blit(texto_nombre, (285, 365))
 
-        ayuda = fuente_score.render(
+        ayuda = fuente_objetivo.render(
             "Escribe tu nombre y pulsa ENTER. Maximo 12 caracteres.",
             True,
             (220, 220, 220)
@@ -1012,7 +1012,7 @@ def pedir_nombre(titulo, color, otro_nombre=""):
             ayuda.get_rect(center=(520, 460))
         )
 
-        texto_error = fuente_score.render(
+        texto_error = fuente_objetivo.render(
             mensaje,
             True,
             (255, 180, 120)
